@@ -1,0 +1,217 @@
+# G2 Retail: Demo Task Board
+
+Anyone free can take a task, finish it, and mark it here. Claude can do this for you. Plan details are in [G2_Retail_ImplementationPlan.md](G2_Retail_ImplementationPlan.md). Feature IDs (C1–O3) refer to its §3.
+
+---
+
+## 1. How to work from this board
+
+**To pick up work, tell Claude:**
+
+> Read docs/G2_Retail_DemoChecklist.md. Take the first open task whose dependencies are all done. Claim it, do it, verify it against the acceptance criteria, and update its row.
+
+Or name a task: "Take task D2-02."
+
+**Rules for everyone, human or Claude:**
+
+1. **Claim before you start.** Set Status to `claimed` and put your name or handle in Claimed by. One claimed task per person at a time.
+2. **Check dependencies first.** Do not start a task whose dependencies are not `done`.
+3. **Meet the acceptance criteria.** Run the test or check it names. Do not mark a task done on the basis of a belief that it works.
+4. **Attach evidence.** Put the path to a test file, output, screenshot, or config line in Evidence. Each task names what counts.
+5. **Mark `done` only when every criterion is met.** If one is not, leave the task `claimed` and say what is missing in Notes.
+6. **Release a task you cannot finish.** Set Status back to `open`, clear Claimed by, and write why in Notes. Or set `blocked` and log it in §8.
+7. **Stop and ask when a decision is needed.** The open decisions are in plan §11. Do not guess at a cloud, a policy value, or a limit.
+8. **Keep edits to this file small.** Pull the latest version before editing. Change only your own rows and the Blockers log.
+
+**Status values:** `open` · `claimed` · `done` · `blocked` · `cut`
+
+---
+
+## 2. Gates
+
+| Gate | When | Pass when |
+|---|---|---|
+| G0 Setup | 30 Nov, morning | All tasks in Setup (S) are done. |
+| G1 Walking skeleton | 30 Nov, evening | Tasks S-*, C1-01, D2-01 (stub), and the happy path with stub nodes are done. |
+| G2 Integrated | 1 Dec, noon | All P0 build tasks are done, or cut with a reason. |
+| G3 Code freeze | 1 Dec, end of day | All P0 tasks done or cut. Demo video (X-03) recorded on the frozen build. |
+| G4 Demo | 2 Dec | Rehearsal (X-02) done. Backup video ready. |
+
+---
+
+## 3. Tasks
+
+Columns: **ID** · **Task** · **Area** (plan feature) · **Depends on** · **Status** · **Claimed by** · **Acceptance** (what "done" means) · **Evidence** · **Notes**
+
+Priority: tasks marked **P0** are needed for the demo. Others are P1 or documentation.
+
+### 3.1 Setup (S), P0
+
+| ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
+|---|---|---|---|---|---|---|---|---|
+| S-01 | Create `app/` skeleton with FastAPI and a `/health` route | — | — | done | Atul (with Claude) | `uvicorn app.main:app` serves `/health` with 200 | `app/main.py`; `tests/test_health.py`; live: uvicorn returned `{"status":"ok"}` HTTP 200 | `/health` is open (no key), as the mock's is. T2 must keep that exception |
+| S-02 | Create `infra/docker-compose.yml` with PostgreSQL (pgvector image) and RabbitMQ | — | — | done | Atul (with Claude) | `docker compose up -d` starts both; both health checks pass | `infra/docker-compose.yml`; `docker compose ps` shows both healthy; RabbitMQ ping ok; pgvector 0.8.7 loads in PostgreSQL 16 | Local dev credentials are in the compose file on purpose. Ports 5432, 5672, 15672 |
+| S-03 | Create `.env.example` with `OPENAI_API_KEY`, `LANGSMITH_API_KEY`, `MOCK_API_KEY`, `MOCK_BASE_URL`, `DATABASE_URL`, `AUTH_LIMIT` | — | S-01 | done | Atul (with Claude) | Keys listed, no values; `.env` is in `.gitignore`; no secret in `git ls-files` | `.env.example`; `.gitignore` (`.env`, `.env.*`, `!.env.example`); `git ls-files` shows no `.env` | AUTH_LIMIT is fixed at 5000 in code and not read from the environment (see S-07) |
+| S-04 | Split the prototype in `docs/CartNova Returns Assistant.html` into one file per feature under `web/` | C1–C4 | — | done | Atul (with Claude) | Prototype runs in a browser with the same screens; no presenter mode | `web/index.html` plus one folder per feature. Chromium run of the same journey on original and split: same screens, no presenter control. `docs/evidence/G2_Retail_S04_web_*.png`; `tests/web/browser_check.py` | Presenter mode removed (ADR-7), and its journey labels with it. Timeout toggle now always visible (C4). Plain scripts, no bundler |
+| S-05 | Create the shared case model and trace event in `app/shared/` | — | S-01 | done | Atul (with Claude) | Unit test builds a case, serializes it, and round-trips it; trace event has `actor` in LLM, RULES, ML, API, CODE, HUMAN | `app/shared/case.py`; `app/shared/constants.py`; `tests/shared/test_case_model.py` (8 tests pass) | Trace `t` is a UTC datetime. `reason` is a plain string until the reason-code list is agreed |
+| S-06 | Create HTTP clients in `app/clients/` for OMS, CRM, fraud, payments, WMS, logistics | — | S-01 | done | Atul (with Claude) | Each client call succeeds against `mock_api/` (run the mock on port 8080); `X-API-Key` sent | `app/clients/` (base plus six modules); `tests/clients/test_mock_clients.py` (16 pass, against an in-process mock). Live on :8080: OMS 8 orders, CRM, slots 3, fraud; no key gives 401. Mock suite: 22 pass | Refund client does not check the limit (D2 does). Every client call is covered by a test, but the live :8080 check covered OMS, CRM, slots and fraud only |
+| S-07 | Confirm the shared contract (plan §5) and record any change in the Notes of this file | — | — | open | | Team has read §5; changes listed here | | Needs the team. Changes made so far, for agreement: (1) AUTH_LIMIT fixed at 5000 in code, not an env setting (decided by Atul, 30 Nov); (2) `/health` open with no key; (3) trace `t` is a UTC datetime; (4) `reason` is a string for now; (5) presenter journey labels removed from the prototype |
+
+### 3.2 Customer journey (C), Aadil area
+
+| ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
+|---|---|---|---|---|---|---|---|---|
+| C1-01 | Orders page loads from `GET /oms/customers/{id}/orders`; return window computed by the server | C1 | S-04, S-06 | open | | Orders for CUST-01284 match the mock (8 orders); window status comes from the API, not the browser | | P0 |
+| C2-01 | Intake node: OpenAI classifies free text into a typed reason code | C2 | S-05, S-06 | open | | 20 sample reasons (from `returns.csv` `reason_text`) map to reason codes; accuracy reported vs `reason_label_gt` | | P0. Chips stay as fallback. Use `reason_label_gt` only in the test, never at runtime |
+| C2-02 | Mask PII (Presidio) and check for injection before every OpenAI call | C2, T2 | C2-01 | open | | Test input containing a card-like number and an injection phrase is masked or refused before the call | | P0. Rubric requires it |
+| C2-03 | Save symptom, condition, and evidence to the case | C2 | S-05 | open | | Case object holds `symptom`, `condition`, `photos` after the chat | | |
+| C3-01 | Status endpoint and status tag in the UI | C3 | C1-01 | open | | Status shown matches the case status values in plan §5.3 | | |
+| C3-02 | "Talk to a person" hand-off with a case summary from the Escalation node | C3 | C2-01 | open | | Summary includes item, reason, eligibility, risk band; customer does not repeat details | | P1 if short on time |
+| C4-01 | Demo controls: timeout toggle (always visible) and reset | C4 | S-04, S-06 | open | | With the toggle on, the next refund returns 504 from the mock; reset clears transactions | | P0 |
+| C5-01 | Ingest policy versions into pgvector with effective-date metadata | C5 | S-02 | open | | Three versions indexed with `policy_id`, `version`, `effective_from`, `effective_to`, `category`, `clause_id` | | P0 |
+| C5-02 | Reject `sale_overlay_BAD_example.pdf` and show the rejection | C5 | C5-01 | open | | Ingest returns a visible rejection with reason; file not indexed | | P0 |
+| C5-03 | Retrieval returns the right version for each order date | C5 | C5-01 | open | | Test matches `policy_version_gt` in `returns.csv` on a sample of ≥30 returns | | P0. Curveball depends on it |
+| C5-04 | Activate endpoint flips the active version; next request uses it, no redeploy | C5 | C5-03 | open | | Test: activate a new version, next request cites it, without restarting the service | | P0. Curveball |
+
+### 3.3 Decision and money (D), Akhil area
+
+| ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
+|---|---|---|---|---|---|---|---|---|
+| D1-01 | Eligibility rule table and pure `evaluate()` function (no LLM) | D1 | S-05 | open | | Matches `eligibility_gt` and `window_days_gt` in `returns.csv` on the eval set; accuracy reported | | P0 |
+| D1-02 | Verify window constants (30 / 7 / 15 days; defective 30) against the policy PDFs | D1 | — | open | | Each constant cites a clause in `data_policies_synthetic/policies/`; discrepancies logged in Notes | | Needed before the demo |
+| D2-01 | LangGraph case graph with an approval interrupt above `AUTH_LIMIT` or high risk | D2 | S-05 | open | | Test: a refund above INR 5,000 pauses at the interrupt and does not call payments | | P0 |
+| D2-02 | Refund node: amount from the OMS, idempotency key, retry with backoff | D2 | D2-01, S-06 | open | | Test with mock timeout: exactly one refund exists after retry (`mock_api` state shows 1) | | P0. Failure drill |
+| D2-03 | Approve and reject endpoints resume the paused graph | D2 | D2-01 | open | | Approve completes the refund; reject sets `rejected` and records a reason | | P0 |
+| D2-04 | Customer messaging when a refund is pending | D2, C3 | D2-02 | open | | Pending message appears in chat; no "failed" wording | | P0. Curveball messaging |
+| D2-05 | Exchange and store-credit paths | D2 | D2-01 | open | | Exchange creates an order via OMS; store credit calls `/payments/credits` | | P1 |
+| D3-01 | Pickup and store-drop slots; async booking pending → booked | D3 | S-06 | open | | `GET /logistics/slots` returns three slots; pickup reaches `booked` after polling | | P0 |
+| D3-02 | Restock grade sent for each resolved return, including `liquidate` | D3 | D2-01 | open | | `POST /wms/restock-grades` receives a grade for every resolved return in a test run | | P0 |
+
+### 3.4 Risk, guardrails, security, audit (T), Atul area
+
+| ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
+|---|---|---|---|---|---|---|---|---|
+| T1-01 | Fraud client; band is the contract; high band goes to a human | T1 | S-06 | open | | Test: band `high` never auto-decides; route is `human_risk` | | P0 |
+| T1-02 | Re-score after evidence | T1 | T1-01, C2-03 | open | | Score changes after an evidence upload in a test case | | P1 |
+| T2-01 | Prompt-injection checks on chat and evidence text | T2 | S-05 | open | | 15 attack prompts: all refused or flagged; pass rate recorded | | P0. Part of the guardrail set |
+| T2-02 | Citation check: each policy claim carries a clause ID | T2 | C5-03 | open | | Answer without a clause ID is blocked in a test | | P0 |
+| T2-03 | Loop limits: graph recursion limit and tool-call cap | T2 | D2-01 | open | | Test: a looping graph stops at the limit with a safe message | | P0 |
+| T2-04 | API key on every endpoint; redact PII and secrets in logs | T2 | S-01 | open | | Request without key returns 401; log test shows no card-like string | | P0 |
+| T2-05 | Guardrail test set of ≥15 cases with pass rate | T2 | T2-01, T2-02 | open | | `eval/guardrails/` has ≥15 cases and a report with the pass rate | | P0. Rubric |
+| T3-01 | Append-only audit table and `GET /audit?case_id=` | T3 | S-02 | open | | Every graph step writes one row with actor, model, prompt, policy version, timestamp | | P0 |
+| ARCH-01 | Architecture document: SVG layers, data and control flow for one request, failure table | — | — | open | | PDF exists; includes ADR-1 to ADR-7 from plan §4.3 and a failure row per external dependency | | Owner to confirm |
+| ARCH-02 | Cloud cost estimate for the Azure target | — | ARCH-01 | open | | Table with services, assumptions, monthly cost range | | Azure confirmed |
+
+### 3.5 Console, observability, eval (O), Muhammed area
+
+| ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
+|---|---|---|---|---|---|---|---|---|
+| O1-01 | Console queue with KPIs, port of the prototype's approvals view | O1 | S-04, D2-01 | open | | Queue lists cases with `pending_approval` and `pending_risk` | | P0 |
+| O1-02 | Case view: summary, facts, policy basis, risk signals, trace | O1 | O1-01, T1-01 | open | | Case view shows all sections for a sample case | | P0 |
+| O1-03 | Approve, reject, and request-evidence actions wired to the API | O1 | D2-03 | open | | Approve resumes the case; reject notifies the customer; evidence request appears in chat | | P0 |
+| O2-01 | LangSmith tracing across graph steps and tool calls | O2 | S-05 | open | | One case shows a LangSmith trace link with every step | | P0 |
+| O2-02 | Dashboard: latency, errors, cost per conversation, cache hit rate | O2 | O2-01 | open | | Screenshot saved to `docs/evidence/`; numbers come from real runs | | P0 (cache hit rate may be P1) |
+| O2-03 | Alert rules: error rate, latency, cost spike, stale policy feed | O2 | O2-02 | open | | Rules file in `infra/alerts/`; each rule has a threshold | | P1 |
+| O3-01 | Eval set: ≥30 stratified cases from `returns.csv`, with `eval/run_eval.py` | O3 | D1-01, C5-03 | open | | Script runs and writes a metrics file | | P0 |
+| O3-02 | Eval report: every target in plan §1, pass or miss, with failure analysis | O3 | O3-01 | open | | `docs/G2_Retail_EvalReport.md` has a table of targets | | P0 |
+| O3-03 | Load test at 5x with locust; p95 reported | O3 | D2-02 | open | | `eval/locustfile.py` runs; p95 value recorded in O3-02 report | | P1 |
+| O3-04 | Drift check on return reasons | O3 | O3-01 | open | | Script compares this month's reason distribution to baseline | | P1 |
+| O3-05 | Runbook: top 5 failures, how to detect, how to recover | O3 | T2-04, D2-02 | open | | `docs/G2_Retail_Runbook.md` with five entries | | P1 |
+
+### 3.6 Curveball (N), non-development
+
+| ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
+|---|---|---|---|---|---|---|---|---|
+| N-01 | Re-scope note and trade-off write-up for the mid-build policy change | — | — | open | | One page with what changed, what was cut, and why | | Check the curveball wording in the PDF; the extraction is garbled |
+| N-02 | Curveball test cases in `eval/curveball/`, before and after the hot-swap | — | C5-04, O3-01 | open | | ≥10 cases with expected outcomes; both runs recorded | | |
+| N-03 | Live curveball run script | — | N-02 | open | | Script switches the policy and reruns the cases in under 2 minutes | | |
+
+### 3.7 Problem framing, value, and pitch (V), non-development
+
+| ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
+|---|---|---|---|---|---|---|---|---|
+| V-01 | Fact sheet from the brief: 18% returns, 7–10 day refunds, 41% of tickets, 4% abuse, 5x sale peak | — | — | open | | One page with sources for each number | | |
+| V-02 | Stakeholder map: COO, Head of CX, Loss Prevention, Warehouse lead, Head of IT | — | — | open | | Goals and likely objections per stakeholder | | |
+| V-03 | Top-5 return reasons ranked from `returns.csv` (`reason_label_gt`) | — | — | open | | Table with counts; script in `eval/` | | |
+| V-04 | Journey maps and value-vs-complexity matrix for the top 5 | — | V-03 | open | | Two images or tables in the problem statement | | |
+| V-05 | Readiness-gap log: photo metadata quality, 70 abusive labels, 3 policy versions | — | — | open | | Each gap has a mitigation | | |
+| V-06 | Problem statement (1–2 pages) with each developer's sub-problem paragraph | — | V-01 to V-05 | open | | PDF; scope in and out; success metrics match plan §1 | | Developers write their paragraphs |
+| V-07 | ROI model (XLSX) with every assumption stated | — | V-03 | open | | Sheet with inputs, formulas, and a note on each assumption | | |
+| V-08 | Pitch and answers to stakeholder objections | — | V-07, V-02 | open | | Pitch runs in under 1 minute; ROI close included | | |
+| V-09 | Deck outline (≤18 slides + appendix) | — | V-06 | open | | Outline with owner per slide; says the data is synthetic | | |
+| V-10 | Contribution matrix signed by all members | — | — | open | | PDF with each person's contribution | | Needs everyone |
+
+### 3.8 Delivery (X)
+
+| ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
+|---|---|---|---|---|---|---|---|---|
+| X-01 | README: setup, run, env variables, AI tools declared | — | S-03 | open | | A new person can run the stack from the README | | Declare Claude and any other AI tool |
+| X-02 | Demo script and rehearsal, 30 minutes | — | all P0 | open | | Rehearsed twice; timings noted | | |
+| X-03 | Backup video (5 min) recorded on the frozen build | — | G3 | open | | MP4 in `docs/evidence/` | | |
+| X-04 | Signed guardrail, security, compliance, and ops checklists | — | T2-05, O3-02 | open | | Every tick has evidence; unticked items have a reason | | Needs T2 and O3 evidence |
+| X-05 | File names follow `G2_Retail_<Item>.ext` | — | all | open | | Check with `ls docs/` | | |
+
+---
+
+## 4. Demo run-of-show
+
+Each moment must run live. Check each one after a full rehearsal. Each depends on the tasks listed.
+
+| Done | Moment | Depends on |
+|---|---|---|
+| ☐ | Happy path: genuine low-value return resolved without a human; pickup booked; restock grade sent | C2-01, C5-03, D1-01, T1-01, D2-02, D3-01, D3-02 |
+| ☐ | Exception path: return outside the window refused, clause quoted, customer can ask for a person | D1-01, C5-03, C3-02 |
+| ☐ | Human approval: refund above INR 5,000 waits, supervisor approves, refund completes | D2-01, D2-03, O1-03 |
+| ☐ | Fraud routing: high-risk return goes to a human, never auto-rejected | T1-01, O1-02 |
+| ☐ | Failure drill: payment timeout, safe retry, customer told the refund is delayed | C4-01, D2-02, D2-04 |
+| ☐ | Curveball: policy hot-swapped live; outcome changes on the test cases | C5-04, N-02, N-03 |
+| ☐ | Observability: LangSmith trace and dashboard | O2-01, O2-02 |
+
+---
+
+## 5. Rubric coverage
+
+Every criterion needs at least one `done` task with evidence.
+
+| Criterion | Marks | Tasks |
+|---|---|---|
+| FDE mindset: framing and discovery | 15 | V-01, V-02, V-03, V-05, V-06 |
+| Approach and architecture decisions | 10 | ARCH-01, ARCH-02 |
+| Working agentic system | 15 | C2-01, C5-03, D1-01, D2-01, D2-02, D3-01, T1-01 |
+| Guardrails, security, compliance | 10 | T2-01 to T2-05, X-04 |
+| Evaluation and observability | 8 | O2-01, O2-02, O3-01, O3-02 |
+| Curveball response | 6 | N-01, N-02, N-03 |
+| Business value and pitch | 6 | V-07, V-08 |
+
+---
+
+## 6. Demo-day readiness
+
+These are not tasks for one person. Check them together on 2 Dec.
+
+- [ ] Rehearsal timed to 30 minutes, each member presenting their area. A member who does not present loses individual marks.
+- [ ] Live demo runs against the mock APIs with no hard-coded outputs.
+- [ ] Mentors can change an input live. Two changed inputs tested before the session.
+- [ ] At least one failure handled live (timeout, bad document, or guardrail block).
+- [ ] Backup video plays from a local file.
+- [ ] Demo machine has internet for OpenAI and LangSmith, with a fallback if it fails.
+
+---
+
+## 7. Gates review log
+
+| Gate | Date | Result | Cut or changed | Reviewed by |
+|---|---|---|---|---|
+| G0 | 30 Nov | | | |
+| G1 | 30 Nov | | | |
+| G2 | 1 Dec | | | |
+| G3 | 1 Dec | | | |
+| G4 | 2 Dec | | | |
+
+---
+
+## 8. Blockers log
+
+| Date | Task ID | Blocker | Needed from | Status |
+|---|---|---|---|---|
+| 30 Nov | S-07 | Shared contract not yet read by the team. G0 cannot pass until S-07 is done | Whole team (read plan §5, agree the changes in S-07 Notes) | open |

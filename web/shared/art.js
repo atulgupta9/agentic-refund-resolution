@@ -1,0 +1,8 @@
+const ART={
+ shirt:'<path d="M28 30l20-10c3 8 21 8 24 0l20 10 12 22-16 8-4-7v46H36V53l-4 7-16-8z" fill="#7FB2E5" stroke="#4F86BD" stroke-width="2"/><path d="M48 20c3 8 21 8 24 0" fill="none" stroke="#4F86BD" stroke-width="2"/><path d="M60 30v66" stroke="#4F86BD" stroke-width="1.5" stroke-dasharray="3 4"/>',
+ phone:'<rect x="36" y="12" width="48" height="96" rx="9" fill="#1D2B2A" stroke="#0F1A19" stroke-width="2"/><rect x="40" y="19" width="40" height="80" rx="4" fill="#3F6C72"/><circle cx="60" cy="15.5" r="1.6" fill="#0F1A19"/><path d="M44 40q16-14 32 0" stroke="#9FD0D4" stroke-width="2" fill="none"/>',
+ pot:'<path d="M26 54h68v34a10 10 0 0 1-10 10H36a10 10 0 0 1-10-10z" fill="#4B5563" stroke="#2D3540" stroke-width="2"/><path d="M30 54q30-18 60 0" fill="#6B7280" stroke="#2D3540" stroke-width="2"/><circle cx="60" cy="40" r="4" fill="#2D3540"/><path d="M26 66h-12M94 66h12" stroke="#2D3540" stroke-width="5" stroke-linecap="round"/>',
+ serum:'<rect x="42" y="42" width="36" height="58" rx="8" fill="#F5B84A" stroke="#C98817" stroke-width="2"/><rect x="50" y="30" width="20" height="14" rx="3" fill="#2D3540"/><path d="M60 30V18q0-5 6-5h6" stroke="#2D3540" stroke-width="3" fill="none"/><rect x="48" y="58" width="24" height="20" rx="3" fill="#FFF1C9"/>',
+ buds:'<path d="M30 40a14 14 0 0 1 28 0v22a10 10 0 0 1-10 10 10 10 0 0 1-10-10z" fill="#3A3F4A"/><path d="M62 40a14 14 0 0 1 28 0v22a10 10 0 0 1-10 10 10 10 0 0 1-10-10z" fill="#4A505C"/><rect x="38" y="76" width="44" height="26" rx="8" fill="#2D3540"/>'
+};
+const art=k=>`<svg viewBox="0 0 120 120" role="img" aria-label="${k}">${ART[k]}</svg>`;

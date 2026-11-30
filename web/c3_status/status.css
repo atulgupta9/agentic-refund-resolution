@@ -1,0 +1,10 @@
+/* C3 status: notifications bell and return status tag. */
+#bellPanel{position:absolute;right:0;top:34px;width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);z-index:40;padding:6px;display:none;text-align:left}
+#bellPanel.open{display:block}
+#bellPanel button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px;border-radius:8px;font-size:13px}
+#bellPanel button:hover{background:var(--surface-2)}
+#bellPanel .t{font-size:11px;color:var(--muted)}
+
+.retstat{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.retstat.warn{background:var(--warn-bg);color:var(--warn)} .retstat.ok{background:var(--ok-bg);color:var(--ok)}
+.retstat.info{background:var(--info-bg);color:var(--info)} .retstat.bad{background:var(--bad-bg);color:var(--bad)}

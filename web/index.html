@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>CartNova Returns Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="c4_demo/demo.css">
+<link rel="stylesheet" href="c1_orders/storefront.css">
+<link rel="stylesheet" href="c3_status/status.css">
+<link rel="stylesheet" href="c2_intake/chat.css">
+<link rel="stylesheet" href="o1_console/console.css">
+<link rel="stylesheet" href="shared/responsive.css">
+</head>
+<body>
+<div id="proto">
+  <div class="wrap">
+    <span class="tag">Prototype</span>
+    <span class="grow" style="color:#A9D6D1">CartNova Returns &amp; Refund Agent. Synthetic data only.</span>
+    <span style="color:#A9D6D1">View as</span>
+    <div class="seg" role="group" aria-label="View as">
+      <button id="roleC" aria-pressed="true">Customer (user)</button>
+      <button id="roleS" aria-pressed="false">Supervisor (admin)</button>
+    </div>
+    <span id="injectWrap"><label for="inject">Payment API</label>
+      <select id="inject"><option value="normal">Normal</option><option value="timeout">Time out on next refund</option></select></span>
+    <button class="pbtn" id="reset">Reset demo</button>
+  </div>
+</div>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+
+<script src="shared/data.js"></script>
+<script src="shared/helpers.js"></script>
+<script src="shared/icons.js"></script>
+<script src="shared/art.js"></script>
+<script src="shared/state.js"></script>
+<script src="t3_audit/audit.js"></script>
+<script src="o2_observability/trace.js"></script>
+<script src="d1_eligibility/rules.js"></script>
+<script src="t1_fraud/fraud.js"></script>
+<script src="c3_status/status.js"></script>
+<script src="c1_orders/storefront.js"></script>
+<script src="c2_intake/chat.js"></script>
+<script src="d2_resolution/resolution.js"></script>
+<script src="o1_console/console.js"></script>
+<script src="c4_demo/demo.js"></script>
+<script src="shared/app.js"></script>
+</body>
+</html>

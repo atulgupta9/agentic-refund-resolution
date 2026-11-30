@@ -1,0 +1,33 @@
+{
+  "_comment": "Demo overlay for the CartNova Returns Assistant prototype. The order IDs below replace synthetic CSV rows with the same IDs (those rows belong to other customers). None of these IDs appears in returns.csv, so the eval ground truth is unaffected. test_mock_api.py checks this.",
+  "customers": [
+    {"customer_id": "CUST-01284", "name": "Riya Sharma"}
+  ],
+  "orders": [
+    {"order_id": "ORD-004998", "customer_id": "CUST-01284", "order_date": "2026-11-27", "delivery_date": "",
+     "category": "Electronics", "product_name": "Zenix Buds Air 2 Wireless Earbuds, Charcoal", "sku": "SKU-DEMO-BUDS",
+     "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "West", "channel": "app",
+     "amount_inr": 2199, "payment_method": "UPI", "payment_token": "tok_demo_upi_01284", "sale_event": "",
+     "status": "in_transit", "expected_arrival": "2026-12-01"},
+    {"order_id": "ORD-004912", "customer_id": "CUST-01284", "order_date": "2026-11-22", "delivery_date": "2026-11-26",
+     "category": "Electronics", "product_name": "Zenix Nova 5G Smartphone, 128 GB, Midnight Black", "sku": "SKU-DEMO-PHONE",
+     "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "West", "channel": "web",
+     "amount_inr": 18999, "payment_method": "UPI", "payment_token": "tok_demo_upi_01284", "sale_event": "",
+     "status": "delivered"},
+    {"order_id": "ORD-004871", "customer_id": "CUST-01284", "order_date": "2026-11-14", "delivery_date": "2026-11-18",
+     "category": "Fashion", "product_name": "Men's Cotton Oxford Shirt, Light Blue (M)", "sku": "SKU-DEMO-SHIRT",
+     "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "West", "channel": "app",
+     "amount_inr": 1299, "payment_method": "UPI", "payment_token": "tok_demo_upi_01284", "sale_event": "",
+     "status": "delivered"},
+    {"order_id": "ORD-004655", "customer_id": "CUST-01284", "order_date": "2026-11-08", "delivery_date": "2026-11-20",
+     "category": "Home", "product_name": "Ironwood Non-stick Cookware Set, 5 pieces", "sku": "SKU-DEMO-POT",
+     "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "West", "channel": "web",
+     "amount_inr": 6499, "payment_method": "UPI", "payment_token": "tok_demo_upi_01284", "sale_event": "",
+     "status": "delivered"},
+    {"order_id": "ORD-004390", "customer_id": "CUST-01284", "order_date": "2026-11-21", "delivery_date": "2026-11-25",
+     "category": "Beauty", "product_name": "Glow Lab Vitamin C Face Serum, 30 ml", "sku": "SKU-DEMO-SERUM",
+     "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "West", "channel": "app",
+     "amount_inr": 650, "payment_method": "UPI", "payment_token": "tok_demo_upi_01284", "sale_event": "",
+     "status": "delivered"}
+  ]
+}

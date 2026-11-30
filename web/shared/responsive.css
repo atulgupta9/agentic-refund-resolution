@@ -1,0 +1,13 @@
+/* Responsive overrides. Load LAST so they win over feature files. */
+@media (max-width:1100px){
+  .rc{grid-template-columns:1fr}
+  .ord-b{grid-template-columns:1fr} .kpis{grid-template-columns:repeat(2,1fr)} .cgrid{grid-template-columns:1fr}
+  .ft .cols{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){
+  .deliver,.search select{display:none} .hdr .row{flex-wrap:wrap} .search{order:5;flex-basis:100%}
+  .ord-h{grid-template-columns:1fr 1fr} .ord-h .r{text-align:left}
+  .con{grid-template-columns:1fr} .cside{flex-direction:row;flex-wrap:wrap;align-items:center} .cside .me{margin:0;border:0}
+  .cmain{padding:16px} .m{max-width:96%} .rcard dl{grid-template-columns:90px 1fr} .item{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;scroll-behavior:auto!important}}
