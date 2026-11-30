@@ -1,0 +1,780 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CartNova Returns Assistant</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout concept: a faithful laptop storefront (header, orders, returns centre) with a separate dark-sidebar operations console for the supervisor. */
+:root{
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --bg:#EEF1F0; --surface:#FFFFFF; --surface-2:#F6F8F7; --ink:#14211F; --muted:#5B6B68; --line:#DAE2E0;
+  --brand:#0F4C4A; --brand-ink:#FFFFFF; --brand-link:#0B6A65; --brand-soft:#E1F0EE;
+  --cta:#F5A524; --cta-ink:#1B1203; --cta-hover:#E6951A;
+  --ok:#067647; --ok-bg:#DCFAE6; --warn:#9A5B00; --warn-bg:#FEF0C7; --bad:#B42318; --bad-bg:#FEE4E2; --info:#1D4ED8; --info-bg:#DBEAFE;
+  --chat-user:#0F4C4A; --chat-user-ink:#fff; --chat-bot:#F0F4F3; --header-bg:#0F4C4A; --nav-bg:#0A3836; --console-side:#0E1F1E;
+  --shadow:0 1px 2px rgba(16,32,30,.06),0 4px 14px rgba(16,32,30,.06);
+  --tile-a:#E7F1EF; --tile-b:#D6E7E4;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0C1514; --surface:#142120; --surface-2:#1A2A29; --ink:#E8F0EE; --muted:#9DB0AC; --line:#263836;
+  --brand:#4DB6AB; --brand-ink:#05211F; --brand-link:#6FD0C5; --brand-soft:#17302E;
+  --cta:#F5A524; --cta-ink:#1B1203; --cta-hover:#FFB840;
+  --ok:#47CD89; --ok-bg:#12332A; --warn:#FEC84B; --warn-bg:#3B2A0A; --bad:#FDA29B; --bad-bg:#3A1816; --info:#84ADFF; --info-bg:#172554;
+  --chat-user:#2B8F85; --chat-user-ink:#fff; --chat-bot:#1D2E2D; --header-bg:#0B3331; --nav-bg:#082A28; --console-side:#081615;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3); --tile-a:#1B3331; --tile-b:#244240; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0C1514; --surface:#142120; --surface-2:#1A2A29; --ink:#E8F0EE; --muted:#9DB0AC; --line:#263836;
+  --brand:#4DB6AB; --brand-ink:#05211F; --brand-link:#6FD0C5; --brand-soft:#17302E;
+  --cta:#F5A524; --cta-ink:#1B1203; --cta-hover:#FFB840;
+  --ok:#47CD89; --ok-bg:#12332A; --warn:#FEC84B; --warn-bg:#3B2A0A; --bad:#FDA29B; --bad-bg:#3A1816; --info:#84ADFF; --info-bg:#172554;
+  --chat-user:#2B8F85; --chat-user-ink:#fff; --chat-bot:#1D2E2D; --header-bg:#0B3331; --nav-bg:#082A28; --console-side:#081615;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3); --tile-a:#1B3331; --tile-b:#244240; color-scheme:dark;}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;min-width:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:#0A2B29}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--brand-link);text-decoration:none} a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--cta);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* prototype bar */
+#proto{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:#0A2B29;color:#D7ECE9;font-size:12px}
+#proto .wrap{display:flex;align-items:center;gap:16px;min-height:42px;flex-wrap:wrap;padding-top:4px;padding-bottom:4px}
+#proto .tag{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:11px;color:#7FD6CB}
+#proto .grow{flex:1;min-width:0}
+.seg{display:inline-flex;background:#14403D;border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;color:#BFE0DB;padding:5px 12px;border-radius:6px;font-weight:600;font-size:12px}
+.seg button[aria-pressed="true"]{background:#F6FBFA;color:#0A2B29}
+.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.sw input{position:absolute;opacity:0}
+.sw .tr{width:34px;height:20px;border-radius:20px;background:#2E5C58;position:relative;transition:background .15s}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+.tr{background:#2BB5A6} .sw input:checked+.tr::after{transform:translateX(14px)}
+.sw input:focus-visible+.tr{outline:2px solid var(--cta);outline-offset:2px}
+.pbtn{background:transparent;border:1px solid #3D6F6A;color:#D7ECE9;border-radius:6px;padding:4px 10px;font-size:12px}
+.pbtn:hover{background:#14403D}
+#injectWrap{display:none;align-items:center;gap:6px}
+body.presenter #injectWrap{display:inline-flex}
+#injectWrap select{background:#14403D;color:#D7ECE9;border:1px solid #3D6F6A;border-radius:6px;padding:3px 6px;font-size:12px}
+
+/* storefront header */
+.hdr{background:var(--header-bg);color:#fff}
+.hdr .row{display:flex;align-items:center;gap:18px;padding-top:10px;padding-bottom:10px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:22px;letter-spacing:-.02em;color:#fff;text-decoration:none!important;flex:none}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:var(--cta);display:grid;place-items:center;color:#1B1203}
+.logo small{display:block;font-size:10px;font-weight:500;letter-spacing:.02em;color:#A9D6D1;margin-top:-4px}
+.deliver{display:flex;gap:6px;align-items:center;font-size:12px;color:#CBE7E3;line-height:1.2;flex:none}
+.deliver b{display:block;color:#fff;font-size:13px}
+.search{flex:1;display:flex;min-width:0;border-radius:8px;overflow:hidden;background:#fff}
+.search select{border:0;background:#E7EFEE;color:#14211F;padding:0 10px;font-size:12px;max-width:110px}
+.search input{flex:1;border:0;padding:10px 12px;font-size:14px;min-width:0;background:#fff;color:#14211F}
+.search button{border:0;background:var(--cta);color:var(--cta-ink);padding:0 16px;display:grid;place-items:center}
+.hlink{color:#fff;display:flex;flex-direction:column;font-size:12px;line-height:1.2;text-decoration:none!important;position:relative;background:none;border:0;padding:2px 4px;text-align:left;flex:none}
+.hlink b{font-size:13px}
+.hlink .badge{position:absolute;top:-4px;right:-2px;background:var(--cta);color:#1B1203;border-radius:10px;font-size:11px;font-weight:700;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
+.cart{display:flex;align-items:center;gap:6px;font-weight:700}
+.nav{background:var(--nav-bg);color:#E4F3F1}
+.nav .row{display:flex;gap:20px;align-items:center;min-height:38px;overflow-x:auto;white-space:nowrap}
+.nav a{color:#E4F3F1;font-size:13px;font-weight:500}
+.nav a.sale{color:#FFD27A;font-weight:700}
+.promo{background:var(--brand-soft);color:var(--ink);font-size:12.5px;text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.promo b{color:var(--brand-link)}
+#bellPanel{position:absolute;right:0;top:34px;width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);z-index:40;padding:6px;display:none;text-align:left}
+#bellPanel.open{display:block}
+#bellPanel button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px;border-radius:8px;font-size:13px}
+#bellPanel button:hover{background:var(--surface-2)}
+#bellPanel .t{font-size:11px;color:var(--muted)}
+
+/* orders page */
+.crumbs{font-size:12.5px;color:var(--muted);padding:14px 0 4px}
+.crumbs a{color:var(--brand-link)}
+h1.pg{font-size:26px;margin:4px 0 12px;font-weight:600;letter-spacing:-.01em}
+.otabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:14px;align-items:flex-end;flex-wrap:wrap}
+.otabs button{border:0;background:none;padding:10px 0;font-size:14px;color:var(--ink);border-bottom:3px solid transparent;margin-bottom:-1px}
+.otabs button[aria-selected="true"]{border-color:var(--cta);font-weight:700}
+.otabs .sp{flex:1}
+.otabs .f{display:flex;align-items:center;gap:8px;font-size:13px;padding-bottom:8px}
+.otabs select{padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.ord{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:16px;overflow:hidden;box-shadow:var(--shadow)}
+.ord-h{display:grid;grid-template-columns:repeat(3,auto) 1fr auto;gap:8px 36px;background:var(--surface-2);padding:12px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ord-h b{display:block;color:var(--ink);font-size:13px;font-weight:600;margin-top:2px}
+.ord-h .r{text-align:right}
+.ord-b{display:grid;grid-template-columns:1fr 250px;gap:16px;padding:16px 18px}
+.stat{font-size:17px;font-weight:700;margin:0 0 10px}
+.stat.ok{color:var(--ok)}
+.item{display:flex;gap:16px}
+.thumb{width:104px;height:104px;border-radius:10px;background:linear-gradient(135deg,var(--tile-a),var(--tile-b));display:grid;place-items:center;flex:none;overflow:hidden}
+.thumb svg{width:84px;height:84px}
+.item h3{margin:0 0 4px;font-size:15px;font-weight:600;line-height:1.35}
+.item .m{color:var(--muted);font-size:12.5px;margin:2px 0}
+.item .price{font-weight:600;margin-top:6px}
+.rw{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-top:6px}
+.rw.open{color:var(--ok)} .rw.soon{color:var(--warn)}
+.acts{display:flex;flex-direction:column;gap:8px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px;border-radius:8px;font-weight:500;font-size:13px;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:var(--surface-2)}
+.btn.cta{background:var(--cta);border-color:var(--cta);color:var(--cta-ink);font-weight:700}
+.btn.cta:hover{background:var(--cta-hover)}
+.btn.brand{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+.btn.ghost{border-color:transparent;color:var(--brand-link);background:transparent}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.info{background:var(--info-bg);color:var(--info)}
+.pill.mute{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.retstat{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.retstat.warn{background:var(--warn-bg);color:var(--warn)} .retstat.ok{background:var(--ok-bg);color:var(--ok)}
+.retstat.info{background:var(--info-bg);color:var(--info)} .retstat.bad{background:var(--bad-bg);color:var(--bad)}
+.scen{display:none;font-size:11px;font-weight:600;color:var(--muted);margin-top:6px}
+body.presenter .scen{display:block}
+
+/* returns centre */
+.rc{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start;padding-bottom:30px}
+body.presenter .rc{grid-template-columns:280px minmax(0,1fr) 330px}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:var(--shadow)}
+.card h4{margin:0 0 8px;font-size:14px;font-weight:600}
+.card .thumb{width:100%;height:150px;margin-bottom:12px}
+.card .thumb svg{width:118px;height:118px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-weight:500}
+.ul{margin:0;padding-left:18px;font-size:13px;color:var(--muted)} .ul li{margin:4px 0}
+.chat{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;height:min(720px,calc(100vh - 150px));min-height:520px;overflow:hidden}
+.chat-h{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;flex:none}
+.chat-h .t{flex:1;min-width:0} .chat-h .t b{display:block;font-size:14px}
+.chat-h .t span{font-size:12px;color:var(--muted)}
+.ai{font-size:10.5px;font-weight:700;letter-spacing:.05em;background:var(--info-bg);color:var(--info);border-radius:4px;padding:2px 6px;margin-left:6px}
+.steps{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);font-size:12px;overflow-x:auto}
+.steps .s{display:flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
+.steps .n{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:700}
+.steps .s.on{color:var(--ink);font-weight:600} .steps .s.on .n{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.steps .s.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps .bar{width:22px;height:1.5px;background:var(--line);align-self:center}
+.disc{display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--info-bg);color:var(--info);font-size:12px}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.m{display:flex;gap:10px;max-width:86%}
+.m.user{align-self:flex-end;flex-direction:row-reverse}
+.m .av{width:30px;height:30px}
+.bub{padding:10px 14px;border-radius:14px;background:var(--chat-bot);font-size:14px;line-height:1.5;min-width:0}
+.m.user .bub{background:var(--chat-user);color:var(--chat-user-ink);border-bottom-right-radius:4px}
+.m.bot .bub{border-top-left-radius:4px}
+.m.sys{align-self:center;max-width:100%;font-size:12px;color:var(--muted);background:var(--surface-2);padding:4px 12px;border-radius:20px}
+.m.wide{max-width:96%} .m.wide .bub{padding:0;background:none;width:100%}
+.typing{display:inline-flex;gap:4px;padding:12px 14px;background:var(--chat-bot);border-radius:14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.rcard{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;font-size:13.5px}
+.rcard .rh{display:flex;gap:10px;align-items:center;padding:12px 14px;font-weight:700;font-size:14.5px}
+.rcard.ok .rh{background:var(--ok-bg);color:var(--ok)} .rcard.warn .rh{background:var(--warn-bg);color:var(--warn)}
+.rcard.bad .rh{background:var(--bad-bg);color:var(--bad)} .rcard.info .rh{background:var(--info-bg);color:var(--info)}
+.rcard .rb{padding:12px 14px}
+.rcard .rb p{margin:0 0 8px}
+.rcard dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0 0 4px}
+.rcard dt{color:var(--muted)} .rcard dd{margin:0;font-weight:500}
+.rcard details{margin-top:6px;border-top:1px solid var(--line);padding-top:8px}
+.rcard summary{cursor:pointer;color:var(--brand-link);font-weight:600}
+.quote{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--brand);background:var(--surface-2);border-radius:0 8px 8px 0;font-size:13px}
+.quote code{font-size:11.5px;color:var(--muted);display:block;margin-top:4px}
+.chk li{list-style:none;display:flex;gap:8px;align-items:center;padding:3px 0}
+.chk{margin:0;padding:0}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp .7s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tick{width:14px;height:14px;color:var(--ok);flex:none}
+.photo{display:inline-flex;gap:6px;align-items:center;font-size:12.5px}
+.photo span{width:46px;height:46px;border-radius:8px;background:linear-gradient(135deg,#9bb8b4,#6c8f8a);display:grid;place-items:center;color:#fff}
+.chips{padding:10px 16px 4px;display:flex;flex-wrap:wrap;gap:8px;min-height:8px}
+.chip{border:1.5px solid var(--brand);background:var(--surface);color:var(--brand-link);padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600}
+.chip:hover{background:var(--brand-soft)}
+.chip.up{border-style:dashed;display:inline-flex;gap:6px;align-items:center}
+.chip.pri{background:var(--brand);color:var(--brand-ink)}
+.inp{display:flex;gap:8px;padding:10px 16px 14px;align-items:center}
+.inp input{flex:1;border:1px solid var(--line);border-radius:22px;padding:10px 16px;font-size:14px;background:var(--surface);color:var(--ink);min-width:0}
+.inp .send{width:40px;height:40px;border-radius:50%;border:0;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center}
+.trace{max-height:calc(100vh - 150px);overflow:auto}
+.trace h4{display:flex;gap:8px;align-items:center}
+.tr-i{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.tr-i:first-of-type{border-top:0}
+.act{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-align:center;border-radius:5px;padding:3px 0;height:fit-content}
+.act.LLM{background:#DCEBFF;color:#1B4DB1} .act.RULES{background:#D5F3E6;color:#05603A}
+.act.ML{background:#F3E6FF;color:#6B21A8} .act.API{background:#E5E7EB;color:#374151}
+.act.CODE{background:#CCF0EE;color:#0B534F} .act.HUMAN{background:#FFE9C2;color:#8A4B00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .act{filter:brightness(.92)}}
+.tr-i b{display:block;font-size:12.5px} .tr-i span{color:var(--muted)}
+.empty{color:var(--muted);font-size:13px}
+
+/* footer */
+.ft{background:var(--nav-bg);color:#CFE6E3;margin-top:24px;font-size:12.5px}
+.ft .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;padding-top:28px;padding-bottom:20px}
+.ft b{display:block;color:#fff;margin-bottom:8px;font-size:13px}
+.ft a{display:block;color:#CFE6E3;margin:5px 0}
+.ft .base{background:#06201F;text-align:center;padding:12px;color:#8DB5B0}
+
+/* console */
+.con{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 42px);background:var(--bg)}
+.cside{background:var(--console-side);color:#CFE6E3;padding:18px 12px;display:flex;flex-direction:column;gap:6px}
+.cside .logo{font-size:18px;margin:0 8px 14px}
+.cside .logo .mark{width:26px;height:26px}
+.cside .lbl{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#7FA8A3;margin:12px 8px 4px;font-weight:700}
+.cside button{display:flex;gap:10px;align-items:center;border:0;background:transparent;color:#CFE6E3;padding:9px 10px;border-radius:8px;text-align:left;font-size:13.5px}
+.cside button:hover{background:#15302E}
+.cside button[aria-current="true"]{background:#1C4442;color:#fff;font-weight:600}
+.cside .cnt{margin-left:auto;background:var(--cta);color:#1B1203;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px}
+.cside .me{margin-top:auto;padding:12px 8px;border-top:1px solid #1E3C3A;font-size:12.5px}
+.cside .me b{display:block;color:#fff}
+.cmain{padding:22px 26px;min-width:0}
+.ctop{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.ctop h1{margin:0;font-size:22px;font-weight:600;flex:1}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi span{font-size:12px;color:var(--muted)} .kpi b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.tbl th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.row{cursor:pointer} .tbl tr.row:hover td{background:var(--surface-2)}
+.tbl .num{font-variant-numeric:tabular-nums;text-align:right}
+.tblwrap{overflow-x:auto}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.csec{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.csec h3{margin:0 0 10px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:0}
+.facts div{min-width:0} .facts dt{font-size:11.5px;color:var(--muted)} .facts dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.sum{background:var(--surface-2);border-radius:8px;padding:12px;font-size:13.5px;border:1px solid var(--line)}
+.meter{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--ok) 0 35%,#E3A008 35% 65%,var(--bad) 65% 100%);position:relative;margin:10px 0 4px}
+.meter i{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.sig{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.sig:last-child{border:0} .sig em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted)}
+.dec{position:sticky;top:60px;border:2px solid var(--brand);border-radius:12px;background:var(--surface);padding:16px;margin-bottom:16px}
+.dec h3{margin:0 0 6px;font-size:15px}
+.dec .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dec textarea,.dec select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:var(--surface);color:var(--ink);margin-top:6px}
+.note{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.tx{max-height:260px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.tx div{padding:6px 10px;border-radius:8px;background:var(--surface-2)}
+.tx .u{background:var(--brand-soft)}
+.tx b{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block}
+.back{border:0;background:none;color:var(--brand-link);padding:0;margin-bottom:10px;display:inline-flex;gap:6px;align-items:center;font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0A2B29;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+
+@media (max-width:1100px){
+  .rc,body.presenter .rc{grid-template-columns:1fr}
+  .ord-b{grid-template-columns:1fr} .kpis{grid-template-columns:repeat(2,1fr)} .cgrid{grid-template-columns:1fr}
+  .ft .cols{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){
+  .deliver,.search select{display:none} .hdr .row{flex-wrap:wrap} .search{order:5;flex-basis:100%}
+  .ord-h{grid-template-columns:1fr 1fr} .ord-h .r{text-align:left}
+  .con{grid-template-columns:1fr} .cside{flex-direction:row;flex-wrap:wrap;align-items:center} .cside .me{margin:0;border:0}
+  .cmain{padding:16px} .m{max-width:96%} .rcard dl{grid-template-columns:90px 1fr} .item{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+
+<div id="proto">
+  <div class="wrap">
+    <span class="tag">Prototype</span>
+    <span class="grow" style="color:#A9D6D1">CartNova Returns &amp; Refund Agent. Synthetic data only.</span>
+    <span style="color:#A9D6D1">View as</span>
+    <div class="seg" role="group" aria-label="View as">
+      <button id="roleC" aria-pressed="true">Customer (user)</button>
+      <button id="roleS" aria-pressed="false">Supervisor (admin)</button>
+    </div>
+    <label class="sw"><input type="checkbox" id="pres"><span class="tr"></span>Presenter mode</label>
+    <span id="injectWrap"><label for="inject">Payment API</label>
+      <select id="inject"><option value="normal">Normal</option><option value="timeout">Time out on next refund</option></select></span>
+    <button class="pbtn" id="reset">Reset demo</button>
+  </div>
+</div>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ============================== data ============================== */
+const TODAY='2026-11-30';
+const CUST={name:'Riya Sharma',first:'Riya',id:'CUST-01284',city:'Indiranagar, Bengaluru 560038',returns90:1,pay:'UPI'};
+const ORDERS=[
+ {id:'ORD-004998',placed:'2026-11-27',status:'transit',arrive:'Tue, 1 Dec',total:2199,tier:'Tier1',
+  items:[{name:'Zenix Buds Air 2 Wireless Earbuds, Charcoal',cat:'Electronics',kind:'buds',price:2199,sellerType:'first_party',seller:'CartNova Retail'}]},
+ {id:'ORD-004912',placed:'2026-11-22',delivered:'2026-11-26',status:'delivered',total:18999,tier:'Tier1',scen:'Journey 2 · refund above ₹5,000',
+  items:[{name:'Zenix Nova 5G Smartphone, 128 GB, Midnight Black',cat:'Electronics',kind:'phone',price:18999,sellerType:'first_party',seller:'CartNova Retail'}]},
+ {id:'ORD-004871',placed:'2026-11-14',delivered:'2026-11-18',status:'delivered',total:1299,tier:'Tier1',scen:'Journey 1 · eligible, up to ₹5,000',
+  items:[{name:"Men's Cotton Oxford Shirt, Light Blue (M)",cat:'Fashion',kind:'shirt',price:1299,sellerType:'first_party',seller:'CartNova Retail'}]},
+ {id:'ORD-004655',placed:'2026-11-08',delivered:'2026-11-20',status:'delivered',total:6499,tier:'Tier1',scen:'Journey 3 · high-risk review',
+  items:[{name:'Ironwood Non-stick Cookware Set, 5 pieces',cat:'Home',kind:'pot',price:6499,sellerType:'first_party',seller:'CartNova Retail'}]},
+ {id:'ORD-004390',placed:'2026-11-21',delivered:'2026-11-25',status:'delivered',total:650,tier:'Tier1',scen:'Extra · not eligible (opened beauty item)',
+  items:[{name:'Glow Lab Vitamin C Face Serum, 30 ml',cat:'Beauty',kind:'serum',price:650,sellerType:'first_party',seller:'CartNova Retail'}]}
+];
+const BASE_WIN={Fashion:30,Footwear:30,Electronics:7,Home:15,Beauty:7};
+const CODE={Fashion:'FASH',Footwear:'FOOT',Electronics:'ELEC',Home:'HOME',Beauty:'BEAU'};
+const DEF_TEXT='An item that is defective, damaged in transit, missing from the parcel or not the item ordered may be returned within 30 days of delivery, in every category and for every seller type. Photo evidence is requested.';
+const REASONS={size_fit:'Size or fit issue',defective_damaged:'Defective or damaged',not_as_described:'Not as described',wrong_item:'Wrong item delivered',item_missing:'Item missing from the box',changed_mind:'Changed my mind',other:'Something else'};
+const AUTH_LIMIT=5000;
+const SUP={name:'Meera Nair',role:'Returns Supervisor'};
+
+/* ============================== helpers ============================== */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const ud=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+const addDays=(s,n)=>{const d=ud(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const diffDays=(a,b)=>Math.round((ud(b)-ud(a))/864e5);
+const fd=s=>{const d=ud(s);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const fds=s=>{const d=ud(s);return d.getUTCDate()+' '+MON[d.getUTCMonth()]};
+const fdw=s=>{const d=ud(s);return DAY[d.getUTCDay()]+', '+d.getUTCDate()+' '+MON[d.getUTCMonth()]};
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const $=s=>document.querySelector(s);
+let clock=10*60+42;
+const tick=n=>{clock+=n||1;return String(Math.floor(clock/60)).padStart(2,'0')+':'+String(clock%60).padStart(2,'0')};
+const nowT=()=>String(Math.floor(clock/60)).padStart(2,'0')+':'+String(clock%60).padStart(2,'0');
+
+const IC={
+ search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/>',
+ pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+ check:'<path d="M5 12l5 5L20 7"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',send:'<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+ clip:'<path d="M21 12l-8.5 8.5a5 5 0 0 1-7-7L14 5a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 8"/>',truck:'<path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+ store:'<path d="M3 9l1-5h16l1 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>',chev:'<path d="M9 6l6 6-6 6"/>',left:'<path d="M15 6l-6 6 6 6"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ bot:'<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4"/><circle cx="9" cy="13.5" r="1"/><circle cx="15" cy="13.5" r="1"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+ book:'<path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/>',img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+};
+const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${s?` style="width:${s}px;height:${s}px"`:''}>${IC[n]}</svg>`;
+
+const ART={
+ shirt:'<path d="M28 30l20-10c3 8 21 8 24 0l20 10 12 22-16 8-4-7v46H36V53l-4 7-16-8z" fill="#7FB2E5" stroke="#4F86BD" stroke-width="2"/><path d="M48 20c3 8 21 8 24 0" fill="none" stroke="#4F86BD" stroke-width="2"/><path d="M60 30v66" stroke="#4F86BD" stroke-width="1.5" stroke-dasharray="3 4"/>',
+ phone:'<rect x="36" y="12" width="48" height="96" rx="9" fill="#1D2B2A" stroke="#0F1A19" stroke-width="2"/><rect x="40" y="19" width="40" height="80" rx="4" fill="#3F6C72"/><circle cx="60" cy="15.5" r="1.6" fill="#0F1A19"/><path d="M44 40q16-14 32 0" stroke="#9FD0D4" stroke-width="2" fill="none"/>',
+ pot:'<path d="M26 54h68v34a10 10 0 0 1-10 10H36a10 10 0 0 1-10-10z" fill="#4B5563" stroke="#2D3540" stroke-width="2"/><path d="M30 54q30-18 60 0" fill="#6B7280" stroke="#2D3540" stroke-width="2"/><circle cx="60" cy="40" r="4" fill="#2D3540"/><path d="M26 66h-12M94 66h12" stroke="#2D3540" stroke-width="5" stroke-linecap="round"/>',
+ serum:'<rect x="42" y="42" width="36" height="58" rx="8" fill="#F5B84A" stroke="#C98817" stroke-width="2"/><rect x="50" y="30" width="20" height="14" rx="3" fill="#2D3540"/><path d="M60 30V18q0-5 6-5h6" stroke="#2D3540" stroke-width="3" fill="none"/><rect x="48" y="58" width="24" height="20" rx="3" fill="#FFF1C9"/>',
+ buds:'<path d="M30 40a14 14 0 0 1 28 0v22a10 10 0 0 1-10 10 10 10 0 0 1-10-10z" fill="#3A3F4A"/><path d="M62 40a14 14 0 0 1 28 0v22a10 10 0 0 1-10 10 10 10 0 0 1-10-10z" fill="#4A505C"/><rect x="38" y="76" width="44" height="26" rx="8" fill="#2D3540"/>'
+};
+const art=k=>`<svg viewBox="0 0 120 120" role="img" aria-label="${k}">${ART[k]}</svg>`;
+
+/* ============================== rules (port of reference_rules.py, policy v3) ============================== */
+function evaluate(o,it,reason,cond,req){
+  const days=diffDays(o.delivered,req),isDef=['defective_damaged','wrong_item','item_missing'].includes(reason),c=CODE[it.cat];
+  const win=isDef?30:BASE_WIN[it.cat];
+  const base={days,win,version:'v3',deliveredOn:o.delivered,closes:addDays(o.delivered,win)};
+  if(it.cat==='Beauty'&&['opened','worn'].includes(cond)&&!isDef) return {...base,result:'no',why:'condition',clause:'RP-v3-BEA-01',text:'Opened or used Beauty items are not accepted unless RP-v3-DEF-01 applies.'};
+  if(cond==='worn'&&!isDef) return {...base,result:'no',why:'condition',clause:'RP-v3-CON-01',text:'Items that have been worn, washed or used are not accepted for return unless RP-v3-DEF-01 applies. Tags should be intact for Fashion and Footwear.'};
+  const clause=isDef?'RP-v3-DEF-01':`RP-v3-WIN-${c}-FP`;
+  const text=isDef?DEF_TEXT:`${it.cat} items sold by CartNova may be returned within ${win} days of delivery.`;
+  if(days<=win) return {...base,result:'yes',clause,text};
+  return {...base,result:'no',why:'window',clause,text};
+}
+function fraud(f){
+  let z=-3.0;const parts=[];const add=(l,v)=>{if(v){z+=v;parts.push({l,v})}};
+  add(`Returns in last 90 days (${f.returns90})`,0.33*Math.min(f.returns90,12));
+  add(`Item value ${inr(f.amount)}`,0.00007*Math.min(f.amount,40000));
+  const late=f.days>=f.win-1;
+  if(['Fashion','Footwear'].includes(f.cat)&&f.cond==='tags_removed'){add('Tags removed',0.5);if(late&&f.amount>=1400)add('Last-minute, higher-value, tags removed',2.3)}
+  if(f.cond==='worn')add('Used or worn item',0.4);
+  if(f.missing)add('Claims item missing from parcel',2.6);
+  if(['defective_damaged','item_missing'].includes(f.reason)&&f.photos===0)add('No photo evidence',0.6);
+  if(f.photos>0&&f.quality!=='ok')add('Photo quality weak',0.35);
+  if(late)add('Request near end of return window',0.3);
+  const s=1/(1+Math.exp(-z));
+  return {score:Math.round(s*100)/100,band:s>=.65?'high':s>=.35?'medium':'low',parts,base:-3.0};
+}
+
+/* ============================== state ============================== */
+const S={role:'customer',view:'orders',chatOrder:null,presenter:false,inject:false,cases:{},audit:[],notifs:[],flow:0,pending:null,typing:false,conView:'queue',conCase:null,seq:1800,tab:'orders'};
+function resetAll(){Object.keys(S.cases).forEach(k=>delete S.cases[k]);S.audit=[];S.notifs=[];S.flow++;S.pending=null;S.typing=false;S.chatOrder=null;S.view='orders';S.conView='queue';S.conCase=null;S.inject=false;S.seq=1800;clock=10*60+42;$('#inject').value='normal';render()}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+const ord=id=>ORDERS.find(o=>o.id===id);
+const caseOf=id=>S.cases[id];
+function logAudit(actor,action,detail,c){S.audit.unshift({t:tick(1),actor,action,detail,case:c?c.id:'-'})}
+function trace(c,actor,title,detail){c.trace.push({actor,title,detail,t:tick(0)});if(S.chatOrder===c.orderId&&S.presenter)refreshTrace(c)}
+function notify(c,text){S.notifs.unshift({text,orderId:c.orderId,t:nowT(),read:false});const b=$('#bellBadge');renderBell()}
+function newCase(o,it){S.seq++;return {id:'RET-'+S.seq,orderId:o.id,order:o,item:it,reason:null,cond:null,photos:0,quality:'ok',symptom:'',status:'open',route:null,elig:null,fraud:null,resolution:null,slot:null,amount:it.price,trace:[],tr:[],step:1,pickup:'pending',refundState:null,createdAt:nowT(),notes:[],evidenceReq:false,decision:null}}
+
+/* ============================== customer: header + orders ============================== */
+function header(){
+  const unread=S.notifs.filter(n=>!n.read).length;
+  return `<header class="hdr"><div class="wrap"><div class="row">
+   <a class="logo" href="#" data-act="home"><span class="mark">${ic('store',18)}</span><span>cartnova<small>fashion · electronics · 140 stores</small></span></a>
+   <div class="deliver">${ic('pin',20)}<div>Deliver to ${CUST.first}<b>Bengaluru 560038</b></div></div>
+   <div class="search" role="search"><select aria-label="Category"><option>All</option><option>Fashion</option><option>Electronics</option><option>Home</option></select><input aria-label="Search CartNova" placeholder="Search for shirts, phones, cookware and more"><button aria-label="Search" data-act="todo">${ic('search',20)}</button></div>
+   <button class="hlink" data-act="todo"><span>EN ▾</span><b>India</b></button>
+   <button class="hlink" data-act="todo"><span>Hello, ${CUST.first}</span><b>Account &amp; Lists ▾</b></button>
+   <button class="hlink" data-act="orders"><span>Returns</span><b>&amp; Orders</b></button>
+   <span style="position:relative"><button class="hlink" id="bellBtn" aria-label="Notifications">${ic('bell',22)}${unread?`<span class="badge" id="bellBadge">${unread}</span>`:''}</button><div id="bellPanel"></div></span>
+   <button class="hlink cart" data-act="todo">${ic('cart',26)}<b>Cart</b></button>
+  </div></div>
+  <div class="nav"><div class="wrap"><div class="row"><a href="#" data-act="todo">All</a><a href="#" data-act="todo">Fashion</a><a href="#" data-act="todo">Footwear</a><a href="#" data-act="todo">Electronics</a><a href="#" data-act="todo">Home</a><a href="#" data-act="todo">Beauty</a><a class="sale" href="#" data-act="todo">Winter Sale</a><a href="#" data-act="todo">Store locator</a><a href="#" data-act="todo">Customer service</a></div></div></div></header>
+  <div class="promo">Free returns at any of our <b>140 CartNova stores</b> or doorstep pickup · Refund decisions in minutes</div>`;
+}
+function footer(){return `<footer class="ft"><div class="wrap"><div class="cols">
+  <div><b>Get to know us</b><a href="#" data-act="todo">About CartNova</a><a href="#" data-act="todo">Careers</a><a href="#" data-act="todo">Store locator</a></div>
+  <div><b>Shop with us</b><a href="#" data-act="todo">Your account</a><a href="#" data-act="todo">Your orders</a><a href="#" data-act="todo">CartNova app</a></div>
+  <div><b>Returns &amp; refunds</b><a href="#" data-act="todo">Return policy</a><a href="#" data-act="todo">Refund timelines</a><a href="#" data-act="todo">Warranty terms</a></div>
+  <div><b>Help</b><a href="#" data-act="todo">Contact us</a><a href="#" data-act="todo">Report a problem</a><a href="#" data-act="todo">Privacy &amp; DPDP notice</a></div>
+ </div></div><div class="base">© 2026 CartNova Retail · Prototype built on synthetic data for the FDE capstone</div></footer>`}
+
+function statusTag(c){
+  if(!c)return '';
+  const m={pending_approval:['warn','Return under review. Waiting for supervisor approval (refund above ₹5,000).'],pending_risk:['warn','Return under review. A specialist will get back to you within 24 hours.'],
+   evidence:['info','Action needed: the reviewer asked for one more photo.'],approved:['ok',`Return approved. ${c.resolution==='credit'?'Store credit':c.resolution==='exchange'?'Exchange':'Refund of '+inr(c.amount)} ${c.resolution==='exchange'?'booked':'initiated'}.`],
+   refund_pending:['warn','Return approved. Refund is pending with our payments partner; we are retrying automatically.'],rejected:['bad','Return not approved after review. You can ask for a second review.']};
+  const x=m[c.status];if(!x)return '';return `<div class="retstat ${x[0]}">${ic(x[0]==='ok'?'check':x[0]==='bad'?'x':'clock',16)}<span>${x[1]}</span></div>`;
+}
+function orderCard(o){
+  const it=o.items[0],c=caseOf(o.id),has=c&&c.status!=='open';
+  let st,acts;
+  if(o.status==='transit'){st=`<p class="stat">Arriving ${o.arrive}</p>`;acts=`<button class="btn brand" data-act="todo">${ic('truck',16)}Track package</button><button class="btn" data-act="todo">Cancel items</button><button class="btn" data-act="todo">Get product support</button>`}
+  else{
+    const win=BASE_WIN[it.cat],close=addDays(o.delivered,win),left=diffDays(TODAY,close);
+    st=`<p class="stat ok">Delivered ${fdw(o.delivered)}</p>`;
+    acts=(has?`<button class="btn brand" data-act="chat" data-id="${o.id}">View return status</button>`:`<button class="btn cta" data-act="chat" data-id="${o.id}">Return / Claim refund</button>`)+
+      `<button class="btn" data-act="todo">Track package</button><button class="btn" data-act="todo">Get product support</button><button class="btn" data-act="todo">Write a product review</button><button class="btn" data-act="todo">Buy it again</button>`;
+    var rw=`<div class="rw ${left>=0?(left<=4?'soon':'open'):''}">${ic('clock',14)}${left>=0?`Return window open until ${fd(close)}`:`Return window closed on ${fd(close)}`}</div>`;
+  }
+  return `<article class="ord"><div class="ord-h"><div>ORDER PLACED<b>${fd(o.placed)}</b></div><div>TOTAL<b>${inr(o.total)}</b></div><div>SHIP TO<b>${CUST.first} Sharma</b></div><div></div><div class="r">ORDER # ${o.id}<b><a href="#" data-act="todo">View order details</a> · <a href="#" data-act="todo">Invoice</a></b></div></div>
+   <div class="ord-b"><div>${st}<div class="item"><div class="thumb">${art(it.kind)}</div><div><h3><a href="#" data-act="todo" style="color:var(--ink)">${it.name}</a></h3><div class="m">Sold by ${it.seller}</div><div class="m">Qty 1 · Paid via ${CUST.pay}</div><div class="price">${inr(it.price)}</div>${rw||''}${statusTag(has?c:null)}${o.scen?`<div class="scen">PROTOTYPE SCENARIO: ${o.scen}</div>`:''}</div></div></div><div class="acts">${acts}</div></div></article>`;
+}
+function ordersPage(){
+  return `<main class="wrap"><div class="crumbs"><a href="#" data-act="todo">Your Account</a> › <b>Your Orders</b></div><h1 class="pg">Your Orders</h1>
+   <div class="otabs" role="tablist"><button role="tab" aria-selected="true">Orders</button><button role="tab" aria-selected="false" data-act="todo">Buy Again</button><button role="tab" aria-selected="false" data-act="todo">Not Yet Shipped</button><button role="tab" aria-selected="false" data-act="todo">Cancelled Orders</button><span class="sp"></span>
+   <div class="f"><label for="orp">${ORDERS.length} orders placed in</label><select id="orp"><option>past 3 months</option><option>2026</option><option>2025</option></select></div></div>
+   ${ORDERS.map(orderCard).join('')}</main>`;
+}
+function renderBell(){
+  const bp=$('#bellPanel');if(!bp)return;
+  bp.innerHTML=S.notifs.length?S.notifs.map((n,i)=>`<button data-act="notif" data-i="${i}"><b>${n.text}</b><div class="t">${n.t} · ${n.orderId}</div></button>`).join(''):'<div style="padding:12px;color:var(--muted)">No notifications yet.</div>';
+}
+
+/* ============================== customer: returns centre + chat ============================== */
+function chatPage(){
+  const o=ord(S.chatOrder),it=o.items[0],c=caseOf(o.id);
+  const win=BASE_WIN[it.cat],close=addDays(o.delivered,win);
+  return `<main class="wrap"><div class="crumbs"><a href="#" data-act="orders">Your Orders</a> › <b>Return or claim refund</b></div>
+  <div class="rc"><aside class="side"><div class="card"><div class="thumb">${art(it.kind)}</div><h4>${it.name}</h4>
+   <dl class="kv"><dt>Order</dt><dd>${o.id}</dd><dt>Delivered</dt><dd>${fd(o.delivered)}</dd><dt>Price</dt><dd>${inr(it.price)}</dd><dt>Paid via</dt><dd>${CUST.pay}</dd><dt>Seller</dt><dd>${it.seller}</dd></dl></div>
+   <div class="card"><h4>How returns work</h4><ul class="ul"><li>Standard return window: ${win} days (until ${fds(close)})</li><li>Defective, damaged or wrong items: 30 days</li><li>Free pickup or drop at any of 140 stores</li><li>Refunds above ₹5,000 are checked by a person</li></ul></div>
+   <button class="btn" data-act="orders">${ic('left',16)}Back to your orders</button></aside>
+  <section class="chat" aria-label="Returns assistant"><div class="chat-h"><div class="av">${ic('bot',20)}</div><div class="t"><b>CartNova Returns Assistant<span class="ai">AI</span></b><span>Replies in seconds · a person can join any time</span></div><button class="btn" data-act="human">${ic('user',16)}Talk to a person</button></div>
+   <div class="disc">${ic('info',16)}You are chatting with an AI assistant. It explains our policy, but money decisions follow fixed rules and, above ₹5,000, a person approves.</div>
+   <div class="steps" id="steps"></div><div class="msgs" id="msgs" aria-live="polite"></div><div class="chips" id="chips"></div>
+   <form class="inp" id="inpf"><input id="txt" autocomplete="off" aria-label="Type a message" placeholder="Type a message"><button class="send" aria-label="Send" type="submit">${ic('send',18)}</button></form></section>
+  ${S.presenter?`<aside class="card trace" id="trace"></aside>`:''}</div></main>`;
+}
+const STEPS=['Tell us what happened','Check eligibility','Choose resolution','Confirm'];
+function refreshChat(){
+  const c=caseOf(S.chatOrder);if(!c||!$('#msgs'))return;
+  $('#steps').innerHTML=STEPS.map((s,i)=>`<span class="s ${i+1<c.step?'done':i+1===c.step?'on':''}"><span class="n">${i+1<c.step?ic('check',12):i+1}</span>${s}</span>${i<3?'<span class="bar"></span>':''}`).join('');
+  const m=$('#msgs');
+  m.innerHTML=c.tr.map(x=>{
+    if(x.k==='sys')return `<div class="m sys">${x.html}</div>`;
+    const body=x.fn?x.fn(c):x.html;
+    if(x.k==='user')return `<div class="m user"><div class="bub">${body}</div></div>`;
+    return `<div class="m bot ${x.wide?'wide':''}"><div class="av">${ic('bot',16)}</div><div class="bub">${body}</div></div>`;
+  }).join('')+(S.typing?`<div class="m bot"><div class="av">${ic('bot',16)}</div><div class="typing"><i></i><i></i><i></i></div></div>`:'');
+  m.scrollTop=m.scrollHeight;
+  const ch=$('#chips');
+  if(S.pending&&S.pending.c===c){ch.innerHTML=S.pending.opts.map((o,i)=>`<button class="chip ${o.up?'up':''} ${o.pri?'pri':''}" data-chip="${i}">${o.up?ic('clip',14):''}${o.label}</button>`).join('')}else ch.innerHTML='';
+  if(S.presenter)refreshTrace(c);
+}
+function refreshTrace(c){
+  const t=$('#trace');if(!t)return;
+  t.innerHTML=`<h4>${ic('list',16)}Decision trace <span class="pill mute">presenter</span></h4><p class="note" style="margin:0 0 6px">Who decides each step. Hidden from real customers.</p>`+
+   (c.trace.length?c.trace.map(x=>`<div class="tr-i"><span class="act ${x.actor}">${x.actor}</span><div><b>${x.title}</b><span>${x.detail}</span></div></div>`).join(''):'<p class="empty">Steps appear here as the chat runs.</p>');
+}
+function pushMsg(c,k,html,opt){c.tr.push({k,html,...(opt||{})});if(S.chatOrder===c.orderId&&S.role==='customer')refreshChat()}
+async function bot(c,html,opt){const o=opt||{};if(o.d!==0){S.typing=true;refreshChat();await sleep(o.d||650);S.typing=false}pushMsg(c,'bot',html,o)}
+function askUser(c,opts,mode){return new Promise(res=>{S.pending={c,opts,mode,res};refreshChat();$('#txt')&&$('#txt').focus()})}
+function setStep(c,n){c.step=n;if(S.chatOrder===c.orderId)refreshChat()}
+function say(c,html,o){return bot(c,html,o)}
+
+function chipsFor(it){
+  const r=[];if(['Fashion','Footwear'].includes(it.cat))r.push(['size_fit',REASONS.size_fit]);
+  r.push(['defective_damaged',REASONS.defective_damaged],['not_as_described',REASONS.not_as_described],['wrong_item',REASONS.wrong_item],['item_missing',REASONS.item_missing],['changed_mind',REASONS.changed_mind],['other',REASONS.other]);
+  return r.map(([v,l])=>({v,label:l}));
+}
+function mapReason(t){t=t.toLowerCase();
+  if(/size|fit|tight|loose|small|big/.test(t))return 'size_fit';
+  if(/defect|broken|damag|not work|stopped|flicker|crack|faulty/.test(t))return 'defective_damaged';
+  if(/describ|photo|colou?r|different from/.test(t))return 'not_as_described';
+  if(/wrong/.test(t))return 'wrong_item';
+  if(/missing|empty|not inside|nothing/.test(t))return 'item_missing';
+  if(/mind|don.t need|dont need|no longer|suit/.test(t))return 'changed_mind';return null}
+const SYMPTOMS={Electronics:['Screen or display problem','Won\'t switch on','Battery or charging issue','Physical damage'],Home:['Broken or cracked','Not working as expected','Coating peeling'],Fashion:['Torn or stitching came apart','Stained or faded'],Footwear:['Sole or stitching came apart','Damaged on arrival'],Beauty:['Leaked or damaged','Skin reaction','Expired']};
+
+async function runFlow(o){
+  const tok=++S.flow,it=o.items[0];const c=newCase(o,it);S.cases[o.id]=c;S.pending=null;
+  const L=()=>{if(tok!==S.flow)throw 'abort'};
+  const sayL=async(h,x)=>{L();await bot(c,h,x);L()};
+  const ask=async(opts,mode)=>{L();const r=await askUser(c,opts,mode);L();return r};
+  const userSays=t=>pushMsg(c,'user',esc(t));
+  try{
+    setStep(c,1);refreshChat();
+    await sayL(`Hi ${CUST.first}, I'm CartNova's virtual assistant. I can help you return <b>${esc(it.name)}</b> from order <b>${o.id}</b>, delivered ${fd(o.delivered)}.<br>What went wrong?`,{d:500});
+    trace(c,'API','Order lookup',`GET /oms/orders/${o.id} · 200 · 46 ms · payment token only`);
+    let r=await ask(chipsFor(it),'reason');
+    if(r.text){const m=mapReason(r.text);if(m){r={v:m}}else{await sayL('Thanks. Which of these is closest?',{d:400});r=await ask(chipsFor(it),'reason2');if(r.text)r={v:'other'}}}
+    c.reason=r.v;
+    trace(c,'LLM','Understood the reason',`reason_code = ${c.reason} · confidence 0.94 · prompt v1.4`);
+    // follow-ups
+    if(c.reason==='defective_damaged'){
+      await sayL('Sorry to hear that. What is happening with it?',{d:450});
+      const s=await ask((SYMPTOMS[it.cat]||['Not working']).map(x=>({v:x,label:x})),'symptom');c.symptom=s.label||s.text||'';c.cond='opened';
+    }else if(c.reason==='item_missing'){
+      await sayL('I\'m sorry about that. Was the parcel sealed when it arrived?',{d:450});
+      const s=await ask([{v:'sealed',label:'Yes, it was sealed'},{v:'open',label:'It was already open'},{v:'unsure',label:'Not sure'}],'sealed');c.symptom='Parcel '+(s.label||'').toLowerCase();c.cond='unopened';
+    }else if(c.reason==='wrong_item'){
+      c.cond='unopened';
+    }else{
+      await sayL(['Fashion','Footwear'].includes(it.cat)?'Thanks. What is the condition of the item?':'Thanks. Has the item been opened or used?',{d:450});
+      const opts=['Fashion','Footwear'].includes(it.cat)?[{v:'tags_intact',label:'Unused, tags attached'},{v:'tags_removed',label:'Tags removed'},{v:'worn',label:'Worn or washed'}]:[{v:'unopened',label:'Unopened and sealed'},{v:'opened',label:'Opened'},{v:'worn',label:'Used'}];
+      const s=await ask(opts,'cond');c.cond=s.v||'opened';
+    }
+    // evidence
+    if(['defective_damaged','item_missing','wrong_item','not_as_described'].includes(c.reason)){
+      await sayL(c.reason==='item_missing'?'If you have a photo of the parcel and the shipping label, please add it. It helps us decide faster.':'A photo helps us verify this quickly. Please add one if you can.',{d:450});
+      const p=await ask([{v:'photo',label:'Upload photo',up:true},{v:'skip',label:c.reason==='item_missing'?'I don\'t have a photo':'Skip for now'}],'photo');
+      if(p.v==='photo'){c.photos=c.reason==='defective_damaged'?2:1;pushMsg(c,'user',`<span class="photo"><span>${ic('img',20)}</span>IMG_2841.jpg${c.photos>1?' · IMG_2842.jpg':''}</span>`);
+        trace(c,'API','Photos stored',`${c.photos} file(s) · metadata ok · exif present`)}
+      else trace(c,'CODE','No photo supplied',`photo_count = 0 · evidence flag set for the risk check`);
+    }
+    // checking
+    setStep(c,2);
+    const steps=['Looking up your order','Checking the return policy in force on your order date','Running a quick verification'];
+    pushMsg(c,'bot','',{wide:true,id:'chk',fn:cc=>`<div class="rcard info"><div class="rb"><ul class="chk">${steps.map((s,i)=>`<li>${(cc.chk||0)>i?`<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">${IC.check}</svg>`:'<span class="spin"></span>'}${s}</li>`).join('')}</ul></div></div>`});
+    c.chk=0;refreshChat();
+    for(let i=1;i<=3;i++){await sleep(650);L();c.chk=i;refreshChat()}
+    const e=evaluate(o,it,c.reason,c.cond,TODAY);c.elig=e;
+    trace(c,'RULES','Eligibility',`${e.clause} · window ${e.win} d · day ${e.days} · ${e.result==='yes'?'eligible':'not eligible'}`);
+    trace(c,'API','Policy index',`policy ${e.version} chosen by order date ${o.placed} · clause ${e.clause}`);
+    const fr=fraud({returns90:CUST.returns90,amount:it.price,cat:it.cat,cond:c.cond,photos:c.photos,quality:c.quality,reason:c.reason,missing:c.reason==='item_missing',days:e.days,win:e.win});c.fraud=fr;
+    if(e.result==='no'){
+      c.status='ineligible';setStep(c,4);
+      await sayL(`<div class="rcard bad"><div class="rh">${ic('x',18)}This item can't be returned for a refund</div><div class="rb"><p>${e.why==='window'?`It was delivered ${fd(e.deliveredOn)}. The return window ended on ${fd(e.closes)}.`:'The condition you described is not covered by our return policy.'}</p><div class="quote">“${e.text}”<code>${e.clause} · policy ${e.version}</code></div><p style="margin-top:10px">If you think this is wrong, a person can take a look. I'll share everything you told me so you don't have to repeat it.</p></div></div>`,{wide:true,d:500});
+      trace(c,'RULES','Decision','Not eligible. Customer offered a person. No fraud score needed.');
+      const x=await ask([{v:'human',label:'Ask a person to review',pri:true},{v:'back',label:'Back to my orders'}],'end');
+      if(x.v==='human'){await sayL('Done. I\'ve passed your case with a full summary to our team. You\'ll hear back within 24 hours.',{d:400});logAudit('Assistant','Customer asked for review of a refusal','Not eligible: '+e.clause,c)}
+      else toast('Back to orders');
+      return;
+    }
+    trace(c,'ML','Fraud score',`score ${fr.score} · band ${fr.band} · thresholds low <0.35, high ≥0.65`);
+    if(fr.band==='high'||CUST.returns90>=5){
+      c.status='pending_risk';c.route='risk';setStep(c,4);c.hold='risk';
+      trace(c,'RULES','Routing','High-risk band: never auto-decided. Sent to human review with case summary.');
+      logAudit('Assistant','Case routed to human review','Risk band high ('+fr.score+')',c);
+      await sayL(`<div class="rcard info"><div class="rh">${ic('clock',18)}Thanks, ${CUST.first}. Your request is with our team</div><div class="rb"><p>Because of the type of claim, a specialist needs to review it before we can confirm an outcome. I've shared everything you told me, so you won't need to repeat it.</p><dl><dt>Case ID</dt><dd>${c.id}</dd><dt>Next update</dt><dd>Within 24 hours, here and by email</dd></dl><p style="margin:0;color:var(--muted)">You can leave this chat. We'll notify you.</p></div></div>`,{wide:true,d:600});
+      notify(c,'Your return request '+c.id+' is being reviewed');S.notifs[0].read=true;renderBell();rerenderHeader();
+      return;
+    }
+    await sayL(`<div class="rcard ok"><div class="rh">${ic('check',18)}Good news: this item is eligible for return</div><div class="rb"><p>${e.clause==='RP-v3-DEF-01'?`Defective or damaged items can be returned within 30 days of delivery. You're on day ${e.days}.`:`You can return it within ${e.win} days of delivery. You're on day ${e.days}, and the window closes on ${fd(e.closes)}.`}</p><details><summary>Why this decision</summary><div class="quote">“${e.text}”<code>${e.clause} · return policy ${e.version} · applies to orders placed from 1 Jul 2026</code></div></details></div></div>`,{wide:true,d:600});
+    setStep(c,3);
+    await sayL(`How would you like to resolve this?`,{d:350});
+    const rs=await ask([{v:'refund',label:`Refund ${inr(it.price)} to ${CUST.pay}`},{v:'exchange',label:'Exchange for the same item'},{v:'credit',label:`Store credit ${inr(it.price)}`}],'res');
+    c.resolution=rs.v||'refund';if(c.resolution==='exchange')c.amount=0;
+    trace(c,'CODE','Resolution chosen',`${c.resolution} · amount ${inr(c.amount)} (amount comes from OMS, not the customer)`);
+    await sayL('How should we collect it?',{d:400});
+    const pk=await ask([{v:'p1',label:'Pickup: Tue, 1 Dec, 10 am to 12 pm'},{v:'p2',label:'Pickup: Tue, 1 Dec, 2 pm to 6 pm'},{v:'store',label:'Drop at Indiranagar store (2.1 km)'}],'slot');
+    c.slot=pk.v==='store'?'Drop at CartNova Indiranagar store (within 7 days)':pk.label.replace('Pickup: ','');c.mode=pk.v==='store'?'store':'pickup';
+    const gate=c.resolution!=='exchange'&&c.amount>AUTH_LIMIT;
+    setStep(c,4);
+    await sayL(`<div class="rcard info"><div class="rh">${ic('list',18)}Please confirm</div><div class="rb"><dl><dt>Item</dt><dd>${esc(it.name)}</dd><dt>Reason</dt><dd>${REASONS[c.reason]}${c.symptom?': '+esc(c.symptom):''}</dd><dt>Resolution</dt><dd>${c.resolution==='refund'?'Refund '+inr(c.amount)+' to '+CUST.pay:c.resolution==='credit'?'Store credit '+inr(c.amount):'Exchange'}</dd><dt>Collection</dt><dd>${c.slot}</dd></dl>${gate?`<p style="margin:6px 0 0;color:var(--warn)"><b>Note:</b> refunds above ₹5,000 need a supervisor's approval. I'll send this to them now.</p>`:''}</div></div>`,{wide:true,d:500});
+    const cf=await ask([{v:'yes',label:gate?'Submit for approval':'Confirm return',pri:true},{v:'no',label:'Change something'}],'confirm');
+    if(cf.v==='no'){await sayL('No problem. Closing this request. You can start again from your orders.',{d:300});delete S.cases[o.id];return}
+    if(gate){
+      c.status='pending_approval';c.route='approval';c.hold='approval';
+      trace(c,'RULES','Routing',`Amount ${inr(c.amount)} > ${inr(AUTH_LIMIT)} authority limit → human approval gate (enforced in code)`);
+      logAudit('Assistant','Case sent for supervisor approval',`Refund ${inr(c.amount)} above ${inr(AUTH_LIMIT)} limit`,c);
+      await sayL(`<div class="rcard warn"><div class="rh">${ic('clock',18)}Sent to a supervisor for approval</div><div class="rb"><p>Your return is valid. Because this refund is above ₹5,000, a supervisor has to approve it. I've sent the full case, so nobody will ask you to repeat yourself.</p><dl><dt>Case ID</dt><dd>${c.id}</dd><dt>Refund</dt><dd>${inr(c.amount)} to ${CUST.pay}</dd><dt>Expected</dt><dd>Decision within 4 working hours</dd></dl><p style="margin:0;color:var(--muted)">We'll update you in this chat and by email.</p></div></div>`,{wide:true,d:700});
+      c.pickup='held';notify(c,'Your refund request '+c.id+' is awaiting approval');S.notifs[0].read=true;renderBell();rerenderHeader();
+      return;
+    }
+    await finalize(c,false);
+  }catch(err){if(err!=='abort')console.error(err)}
+}
+
+/* ---- finalize: money + pickup + restock, after auto path or after supervisor approval ---- */
+function resultCard(c,how){
+  const it=c.item,pend=c.refundState==='pending';
+  const money=c.resolution==='exchange'?'Replacement ships after pickup':c.resolution==='credit'?`${inr(c.amount)} store credit added to your account`:`${inr(c.amount)} to your ${CUST.pay} account`;
+  const when=c.resolution==='refund'?(pend?'Pending. Our payments partner is slow to respond. We are retrying automatically and you do not need to do anything.':'Confirmed now. Usually reaches your bank in 2 to 5 business days.'):c.resolution==='credit'?'Available immediately':'Within 3 working days of pickup';
+  return `<div class="rcard ${pend?'warn':'ok'}"><div class="rh">${ic(pend?'clock':'check',18)}${pend?'Return approved. Refund is pending':how==='sup'?'Approved by our team':'Return approved'}</div><div class="rb"><p>${pend?`Your return is valid. We could not reach the payments partner just now. Your request is saved and we will retry; you won't be charged or refunded twice.`:how==='sup'?`A supervisor reviewed and approved your return, ${CUST.first}.`:`All set, ${CUST.first}. Your return is valid and your ${c.resolution==='refund'?'refund is on its way':'request is confirmed'}.`}</p>
+   <dl><dt>${c.resolution==='refund'?'Refund':c.resolution==='credit'?'Store credit':'Exchange'}</dt><dd>${money}</dd><dt>When</dt><dd>${when}</dd><dt>${c.mode==='store'?'Drop-off':'Pickup'}</dt><dd>${c.pickup==='pending'?'<span class="spin" style="display:inline-block;vertical-align:middle;margin-right:6px"></span>Booking…':c.slot+(c.mode==='store'?'':' · booked')}</dd><dt>Return ID</dt><dd>${c.id}</dd><dt>Policy</dt><dd>${c.elig.clause}</dd></dl>
+   <p style="margin:6px 0 0;color:var(--muted)">${['Fashion','Footwear'].includes(it.cat)?'Keep the tags attached and pack it in the original bag or box.':'Pack it with all accessories in the original box.'}</p></div></div>`;
+}
+async function finalize(c,viaSup){
+  const how=viaSup?'sup':'auto';
+  c.pickup='pending';
+  if(c.resolution==='refund'||c.resolution==='credit'){
+    if(S.inject&&c.resolution==='refund'){
+      S.inject=false;$('#inject').value='normal';
+      trace(c,'API','Payments · refund attempt 1',`POST /payments/refunds · Idempotency-Key ${c.id.toLowerCase()}-1 · timeout after 8 s`);
+      trace(c,'CODE','Retry with backoff','attempt 2 in 2 s · same idempotency key, so no duplicate refund');
+      c.status='refund_pending';c.refundState='pending';
+      logAudit('System','Payments API timed out','Refund held as pending; retrying with idempotency key',c);
+      pushMsg(c,'bot','',{wide:true,id:'res',fn:cc=>resultCard(cc,how)});
+      notify(c,'Return '+c.id+' approved. Refund pending');
+      setTimeout(async()=>{
+        trace(c,'API','Payments · refund attempt 3','200 · refund RFD-'+c.id.slice(4)+' · status processing');
+        c.refundState='ok';c.status='approved';logAudit('System','Refund issued after retry','Single refund, idempotent',c);
+        pushMsg(c,'bot','Good news: the refund went through on retry. '+inr(c.amount)+' is on its way to your '+CUST.pay+' account.',{});
+        notify(c,'Refund of '+inr(c.amount)+' confirmed for '+c.id);
+        if(S.chatOrder===c.orderId)refreshChat();rerenderIfOrders();
+      },4500);
+    }else{
+      trace(c,'API',c.resolution==='credit'?'Store credit issued':'Payments · refund',c.resolution==='credit'?'POST /payments/credits · 201':`POST /payments/refunds · 201 · Idempotency-Key ${c.id.toLowerCase()}-1 · ${inr(c.amount)}`);
+      c.refundState='ok';c.status='approved';
+      pushMsg(c,'bot','',{wide:true,id:'res',fn:cc=>resultCard(cc,how)});
+    }
+  }else{
+    c.status='approved';trace(c,'API','Exchange order created','POST /oms/exchanges · 201');pushMsg(c,'bot','',{wide:true,id:'res',fn:cc=>resultCard(cc,how)});
+  }
+  logAudit(viaSup?SUP.name:'Assistant',viaSup?'Approved and executed':'Auto-resolved within authority',`${c.resolution} ${inr(c.amount)}`,c);
+  const grade=c.reason==='defective_damaged'?'refurbish':'resell';
+  trace(c,'API','Pickup booking (async)',c.mode==='store'?'Store drop code generated':'POST /logistics/pickups · 202 pending → booked');
+  trace(c,'API','Restock grade to warehouse',`POST /wms/restock-grade · ${grade}`);
+  rerenderIfOrders();rerenderHeader();
+  await sleep(1800);c.pickup='booked';if(S.chatOrder===c.orderId)refreshChat();
+}
+function rerenderIfOrders(){if(S.role==='customer'&&S.view==='orders')render()}
+function rerenderHeader(){const h=$('#app header.hdr');if(h&&S.role==='customer'){const d=document.createElement('div');d.innerHTML=header();h.replaceWith(d.querySelector('header'));bindBell()}}
+
+/* ============================== supervisor console ============================== */
+function queueCases(){return Object.values(S.cases).filter(c=>['pending_approval','pending_risk'].includes(c.status))}
+function allHandled(){return Object.values(S.cases).filter(c=>c.decision)}
+function consoleView(){
+  const q=queueCases(),ap=q.filter(c=>c.hold==='approval').length,rk=q.filter(c=>c.hold==='risk').length;
+  const nav=(id,label,icn,cnt)=>`<button data-act="cv" data-v="${id}" ${S.conView===id||(id==='queue'&&S.conView==='case')?'aria-current="true"':''}>${ic(icn,18)}${label}${cnt?`<span class="cnt">${cnt}</span>`:''}</button>`;
+  let main='';
+  if(S.conView==='case')main=caseView(S.cases[S.conCase]);
+  else if(S.conView==='audit')main=auditView();
+  else main=queueView(q,ap,rk);
+  return `<div class="con"><aside class="cside"><a class="logo" href="#" data-act="noop"><span class="mark">${ic('store',16)}</span><span>cartnova<small>Operations</small></span></a><div class="lbl">Returns</div>${nav('queue','Approvals and reviews','list',q.length)}${nav('audit','Audit log','book',0)}<div class="lbl">Other</div><button data-act="todo">${ic('shield',18)}Fraud thresholds</button><button data-act="todo">${ic('store',18)}Policy versions</button>
+   <div class="me"><b>${SUP.name}</b>${SUP.role}<br><span class="pill info" style="margin-top:6px">Admin permission</span></div></aside>
+   <div class="cmain">${main}</div></div>`;
+}
+function queueView(q,ap,rk){
+  const done=allHandled();
+  return `<div class="ctop"><h1>Approvals and reviews</h1><span class="pill mute">${SUP.name} · ${SUP.role}</span></div>
+  <div class="kpis"><div class="kpi"><span>Refunds above ₹5,000 waiting</span><b>${ap}</b></div><div class="kpi"><span>High-risk reviews waiting</span><b>${rk}</b></div><div class="kpi"><span>Oldest wait</span><b>${q.length?'6 min':'0 min'}</b></div><div class="kpi"><span>Decided this session</span><b>${done.length}</b></div></div>
+  <div class="tblwrap"><table class="tbl"><thead><tr><th>Case</th><th>Item</th><th>Why a person is needed</th><th class="num">Amount</th><th>Risk</th><th>Target</th><th></th></tr></thead><tbody>
+  ${q.length?q.map(c=>`<tr class="row" data-act="case" data-id="${c.orderId}"><td><b>${c.id}</b><br><span style="color:var(--muted)">${c.orderId}</span></td><td>${esc(c.item.name)}</td><td>${c.hold==='approval'?'<span class="pill warn">Refund above ₹5,000</span>':'<span class="pill bad">High-risk review</span>'}${c.evidenceReceived?' <span class="pill info">Evidence received</span>':''}</td><td class="num">${inr(c.amount)}</td><td><span class="pill ${c.fraud.band==='low'?'ok':c.fraud.band==='medium'?'warn':'bad'}">${c.fraud.band} · ${c.fraud.score}</span></td><td>${c.hold==='approval'?'4 working hours':'24 hours'}</td><td>${ic('chev',16)}</td></tr>`).join(''):`<tr><td colspan="7" style="padding:36px;text-align:center;color:var(--muted)">Nothing waiting. Switch to <b>Customer</b>, start a return on the ₹18,999 phone or the ₹6,499 cookware set, and it will appear here.</td></tr>`}
+  </tbody></table></div>
+  ${done.length?`<h3 style="margin:22px 0 8px;font-size:14px">Decided this session</h3><div class="tblwrap"><table class="tbl"><tbody>${done.map(c=>`<tr class="row" data-act="case" data-id="${c.orderId}"><td><b>${c.id}</b></td><td>${esc(c.item.name)}</td><td>${c.decision.label}</td><td class="num">${inr(c.amount)}</td><td>${ic('chev',16)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+}
+function caseView(c){
+  const fr=c.fraud,it=c.item,e=c.elig,pend=['pending_approval','pending_risk'].includes(c.status);
+  const bandCls=fr.band==='low'?'ok':fr.band==='medium'?'warn':'bad';
+  const summary=`${CUST.first} (${CUST.id}) wants to return <b>${esc(it.name)}</b>, ${e.days} day${e.days===1?'':'s'} after delivery. Reason: <b>${REASONS[c.reason]}</b>${c.symptom?` (${esc(c.symptom.toLowerCase())})`:''}. ${c.photos?`${c.photos} photo${c.photos>1?'s':''} attached.`:'No photo supplied.'} Under policy ${e.version} (${e.clause}) the item ${e.result==='yes'?'is within the return window':'is outside it'}. Requested: <b>${c.resolution==='credit'?'store credit':c.resolution} ${inr(c.amount)}</b>. ${c.hold==='approval'?`This is above the ${inr(AUTH_LIMIT)} limit the agent may issue alone.`:`The risk check returned <b>${fr.band}</b> (${fr.score}), and high-risk cases are never auto-decided.`} Customer has ${CUST.returns90} return in the last 90 days.`;
+  const dec=pend?`<div class="dec"><h3>Your decision</h3><p class="note" style="margin-top:0">${c.hold==='approval'?`Approving issues a ${inr(c.amount)} refund. The agent cannot do this alone. Your name is logged.`:`High-risk routing is overridden only by a named person. Your decision and reason are logged.`}</p>
+    <div class="actions"><button class="btn brand" data-act="approve" data-id="${c.orderId}">${ic('check',16)}Approve ${c.resolution==='credit'?'store credit':'refund'} ${inr(c.amount)}</button>${c.hold==='risk'&&!c.evidenceReceived&&!c.evidenceReq?`<button class="btn" data-act="evid" data-id="${c.orderId}">Request more evidence</button>`:''}<button class="btn danger" data-act="rejshow" data-id="${c.orderId}">Reject</button></div>
+    <div id="rejbox" hidden><label class="note" for="rrs">Reason (shown to the customer in plain words)</label><select id="rrs"><option value="">Choose a reason</option><option>We could not verify the problem from the information provided.</option><option>The item does not meet the condition required by our return policy.</option><option>This request is outside the return window for this item.</option></select><label class="note" for="rnote">Internal note</label><textarea id="rnote" rows="2" placeholder="Visible to supervisors only"></textarea><div class="actions"><button class="btn danger" data-act="reject" data-id="${c.orderId}">Confirm rejection</button><button class="btn ghost" data-act="rejhide">Cancel</button></div></div></div>`
+   :`<div class="dec" style="border-color:var(--line)"><h3>Decision recorded</h3><p>${c.decision?`<span class="pill ${c.decision.cls}">${c.decision.label}</span> by ${SUP.name} at ${c.decision.t}`:'Closed'}</p>${c.decision&&c.decision.note?`<p class="note">${esc(c.decision.note)}</p>`:''}</div>`;
+  return `<button class="back" data-act="cv" data-v="queue">${ic('left',16)}Back to queue</button>
+  <div class="ctop"><h1>${c.id} · ${esc(it.name)}</h1><span class="pill ${c.hold==='approval'?'warn':'bad'}">${c.hold==='approval'?'Refund above ₹5,000':'High-risk review'}</span>${c.evidenceReceived?'<span class="pill info">Evidence received</span>':''}</div>
+  <div class="cgrid"><div>
+   <section class="csec"><h3>${ic('bot',16)}Case summary <span class="pill mute">written by the assistant</span></h3><div class="sum">${summary}</div></section>
+   <section class="csec"><h3>Facts</h3><dl class="facts"><div><dt>Customer</dt><dd>${CUST.name} · ${CUST.id}</dd></div><div><dt>Order</dt><dd>${c.orderId}</dd></div><div><dt>Delivered</dt><dd>${fd(c.order.delivered)} (day ${e.days})</dd></div><div><dt>Amount</dt><dd>${inr(c.amount)} · ${CUST.pay}</dd></div><div><dt>Reason</dt><dd>${REASONS[c.reason]}</dd></div><div><dt>Condition declared</dt><dd>${c.cond||'-'}</dd></div><div><dt>Evidence</dt><dd>${c.photos?c.photos+' photo(s)':'None'}</dd></div><div><dt>Collection</dt><dd>${c.slot||'Not chosen'}</dd></div></dl></section>
+   <section class="csec"><h3>Conversation</h3><div class="tx">${c.tr.filter(x=>x.k!=='sys'&&(x.html||x.fn)).map(x=>`<div class="${x.k==='user'?'u':''}"><b>${x.k==='user'?'Customer':'Assistant'}</b>${(x.fn?x.fn(c):x.html).replace(/<(?!\/?b>|br>)[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,260)}</div>`).join('')}</div></section>
+  </div><div>${dec}
+   <section class="csec"><h3>${ic('shield',16)}Policy basis</h3><div class="quote" style="margin:0">“${e.text}”<code>${e.clause} · policy ${e.version} (order placed ${fd(c.order.placed)})</code></div></section>
+   <section class="csec"><h3>${ic('alert',16)}Risk check <span class="pill ${bandCls}">${fr.band} · ${fr.score}</span></h3><div class="meter"><i style="left:${Math.round(fr.score*100)}%"></i></div><div class="scale"><span>0 low</span><span>0.35</span><span>0.65 high</span><span>1</span></div>
+    <div style="margin-top:10px">${fr.parts.map(p=>`<div class="sig"><span>${p.l}</span><em>+${p.v.toFixed(2)}</em></div>`).join('')||'<p class="empty">No risk signals.</p>'}<div class="sig"><span>Base</span><em>${fr.base.toFixed(2)}</em></div></div><p class="note">Only the score and signals are visible to supervisors. Customers never see them.</p></section>
+   <section class="csec"><h3>${ic('list',16)}Decision trace</h3>${c.trace.map(x=>`<div class="tr-i"><span class="act ${x.actor}">${x.actor}</span><div><b>${x.title}</b><span>${x.detail}</span></div></div>`).join('')}</section>
+  </div></div>`;
+}
+function auditView(){
+  return `<div class="ctop"><h1>Audit log</h1><span class="pill mute">who or what did each step</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>Time (IST)</th><th>Actor</th><th>Action</th><th>Detail</th><th>Case</th><th>Versions</th></tr></thead><tbody>${S.audit.length?S.audit.map(a=>`<tr><td>${a.t}</td><td><b>${a.actor}</b></td><td>${a.action}</td><td>${a.detail}</td><td>${a.case}</td><td style="color:var(--muted)">policy v3 · prompt v1.4 · model azure-openai</td></tr>`).join(''):'<tr><td colspan="6" style="padding:30px;text-align:center;color:var(--muted)">No events yet. Actions from both users appear here.</td></tr>'}</tbody></table></div>`;
+}
+async function decide(oid,kind){
+  const c=S.cases[oid];if(!c)return;
+  if(kind==='approve'){
+    c.decision={label:'Approved',cls:'ok',t:tick(1),note:''};
+    logAudit(SUP.name,c.hold==='risk'?'Overrode high-risk routing: approved':'Approved above-limit refund',`${inr(c.amount)} · policy ${c.elig.clause}`,c);
+    trace(c,'HUMAN','Supervisor decision',`${SUP.name} approved ${inr(c.amount)} at ${nowT()}`);
+    c.status='approved';c.hold=null;toast('Approved. The customer was notified.');
+    pushMsg(c,'sys','Update from the CartNova returns team');
+    await finalize(c,true);notify(c,'Return '+c.id+' approved. '+(c.resolution==='credit'?'Store credit':'Refund of '+inr(c.amount))+' on its way');
+  }else if(kind==='reject'){
+    const rs=$('#rrs').value;if(!rs){toast('Choose a reason first');return}
+    c.decision={label:'Rejected',cls:'bad',t:tick(1),note:$('#rnote').value};
+    logAudit(SUP.name,'Rejected return',rs,c);trace(c,'HUMAN','Supervisor decision',`${SUP.name} rejected: ${rs}`);
+    c.status='rejected';c.hold=null;toast('Rejected. The customer was notified.');
+    pushMsg(c,'sys','Update from the CartNova returns team');
+    pushMsg(c,'bot',`<div class="rcard bad"><div class="rh">${ic('x',18)}We couldn't approve this return</div><div class="rb"><p>After reviewing your request, we are unable to approve a refund for this item.</p><p><b>Reason:</b> ${rs}</p><p style="margin:0;color:var(--muted)">If you think we've got this wrong, you can ask for a second review by a different team member.</p></div></div>`,{wide:true});
+    notify(c,'Update on your return '+c.id);
+  }else if(kind==='evid'){
+    c.evidenceReq=true;c.status='evidence';c.hold=null;
+    logAudit(SUP.name,'Requested more evidence','Clear photo of parcel and shipping label',c);trace(c,'HUMAN','Supervisor decision',`${SUP.name} requested more evidence`);
+    pushMsg(c,'sys','Update from the CartNova returns team');
+    pushMsg(c,'bot','To move this forward we need one more thing: a clear photo of the parcel and the shipping label as it arrived. You can add it here.',{});
+    c.awaitPhoto=true;toast('Customer asked for a photo. Switch to Customer to upload it.');
+    notify(c,'Action needed for return '+c.id+': add a photo');
+  }
+  S.conView='case';S.conCase=oid;render();
+}
+
+/* ============================== render + events ============================== */
+function render(){
+  document.body.classList.toggle('presenter',S.presenter);
+  $('#roleC').setAttribute('aria-pressed',S.role==='customer');$('#roleS').setAttribute('aria-pressed',S.role==='supervisor');
+  const app=$('#app');
+  if(S.role==='supervisor'){app.innerHTML=consoleView();return}
+  app.innerHTML=header()+(S.view==='chat'?chatPage():ordersPage())+footer();
+  bindBell();
+  if(S.view==='chat'){refreshChat()}
+}
+function bindBell(){renderBell();const b=$('#bellBtn');if(b)b.onclick=e=>{e.stopPropagation();$('#bellPanel').classList.toggle('open');S.notifs.forEach(n=>n.read=true);}}
+function openChat(id){
+  S.chatOrder=id;S.view='chat';S.pending=null;S.typing=false;
+  const c=caseOf(id);
+  if(c&&c.status==='open'){delete S.cases[id]}
+  if(caseOf(id)){S.flow++;render();const cc=caseOf(id);if(cc.awaitPhoto){S.pending={c:cc,opts:[{v:'photo',label:'Upload photo',up:true}],mode:'evid',res:null,late:true};refreshChat()}return}
+  render();runFlow(ord(id));
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act],[data-chip]');
+  if(!e.target.closest('#bellPanel')&&!e.target.closest('#bellBtn')){const bp=$('#bellPanel');bp&&bp.classList.remove('open')}
+  if(!t)return;
+  if(t.dataset.chip!==undefined){const p=S.pending;if(!p)return;const o=p.opts[+t.dataset.chip];
+    if(p.late){const c=p.c;S.pending=null;c.awaitPhoto=false;c.photos=1;c.evidenceReceived=true;c.status='pending_risk';c.hold='risk';
+      pushMsg(c,'user',`<span class="photo"><span>${ic('img',20)}</span>IMG_3310.jpg</span>`);
+      c.fraud=fraud({returns90:CUST.returns90,amount:c.item.price,cat:c.item.cat,cond:c.cond,photos:1,quality:'ok',reason:c.reason,missing:true,days:c.elig.days,win:c.elig.win});
+      trace(c,'ML','Fraud score re-run after evidence',`score ${c.fraud.score} · band ${c.fraud.band}`);logAudit('Assistant','Evidence received from customer','Photo uploaded; score re-run',c);
+      pushMsg(c,'bot','Thank you. I\'ve sent the photo to the reviewer. You\'ll hear back within 24 hours.',{});notify(c,'Photo received for '+c.id);S.notifs[0].read=true;renderBell();rerenderHeader();return}
+    S.pending=null;if(o.up){/* upload handled by caller */}else pushMsg(p.c,'user',esc(o.label));p.res({v:o.v,label:o.label});refreshChat();return}
+  const a=t.dataset.act,id=t.dataset.id;
+  if(a==='todo'){e.preventDefault();toast('Not part of this prototype. Try Your Orders.');return}
+  if(a==='home'||a==='noop'){e.preventDefault();return}
+  if(a==='orders'){e.preventDefault();S.flow++;S.pending=null;S.view='orders';render();return}
+  if(a==='chat'){openChat(id);return}
+  if(a==='notif'){const n=S.notifs[+t.dataset.i];openChat(n.orderId);return}
+  if(a==='human'){const c=caseOf(S.chatOrder);if(c){pushMsg(c,'sys','Connecting you to a team member');pushMsg(c,'bot','I\'ve shared the full case summary with a team member, so you won\'t need to repeat anything. They\'ll join this chat shortly.',{});trace(c,'HUMAN','Agent hand-off requested','Case summary attached · customer never repeats themselves');logAudit('Customer','Asked for a person','Hand-off with case summary',c)}return}
+  if(a==='cv'){S.conView=t.dataset.v;render();return}
+  if(a==='case'){S.conView='case';S.conCase=id;render();return}
+  if(a==='approve'||a==='reject'||a==='evid'){decide(id,a);return}
+  if(a==='rejshow'){$('#rejbox').hidden=false;return}
+  if(a==='rejhide'){$('#rejbox').hidden=true;return}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='inpf')return;e.preventDefault();
+  const v=$('#txt').value.trim();if(!v)return;$('#txt').value='';
+  const p=S.pending,c=caseOf(S.chatOrder);if(!c)return;
+  pushMsg(c,'user',esc(v));
+  if(p&&['reason','reason2','symptom'].includes(p.mode)){S.pending=null;p.res({text:v,label:v});refreshChat()}
+  else{setTimeout(()=>pushMsg(c,'bot','Thanks, I\'ve added that to your case notes.',{}),500)}
+});
+$('#roleC').onclick=()=>{S.role='customer';render()};
+$('#roleS').onclick=()=>{S.role='supervisor';render()};
+$('#pres').onchange=e=>{S.presenter=e.target.checked;render()};
+$('#inject').onchange=e=>{S.inject=e.target.value==='timeout';toast(S.inject?'The next refund call will time out':'Payments API normal')};
+$('#reset').onclick=()=>{resetAll();toast('Demo reset')};
+render();
+</script>
+
+</body></html>
