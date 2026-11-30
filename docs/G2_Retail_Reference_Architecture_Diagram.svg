@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 1592" width="1260" height="1592" font-family="Arial, Helvetica, sans-serif">
+<defs>
+<marker id="arr" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker>
+<marker id="arrP" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6b46c1"/></marker>
+</defs>
+<rect width="1260" height="1592" fill="#ffffff"/>
+<text x="30.0" y="34.0" font-size="20" font-weight="bold" fill="#1d2b3a">CartNova Returns and Refund Agent: reference architecture (open source, runs locally)</text>
+<text x="30.0" y="54.0" font-size="12" font-weight="normal" fill="#555">Open-source, local-first stack. Azure managed equivalent in brackets. The LLM reasons and talks; rules and ML compute; only the Action agent writes, after the human gate. Synthetic data only.</text>
+<rect x="30.0" y="84.0" width="1200.0" height="116.0" rx="8" fill="#f7f9fc" stroke="#b8c4d2" stroke-width="1.2"/>
+<text x="44.0" y="106.0" font-size="12" font-weight="bold" fill="#1d2b3a">1  Channels</text>
+<text x="44.0" y="122.0" font-size="9.5" font-weight="normal" fill="#555">Customer app and web chat, store staff desk, supervisor and LP consoles. Entry: Traefik ingress with ModSecurity WAF (Azure: Front Door + WAF); Keycloak for customer and staff sign-in (Azure: Entra ID).</text>
+<rect x="44.0" y="130.0" width="284.0" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="52.0" y="147.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Customer app and web</text>
+<text x="52.0" y="161.0" font-size="9" font-weight="normal" fill="#444">chat in plain language</text>
+<text x="52.0" y="174.0" font-size="9" font-weight="normal" fill="#444">order ID, photo evidence</text>
+<rect x="340.0" y="130.0" width="284.0" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="348.0" y="147.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Store and agent desk</text>
+<text x="348.0" y="161.0" font-size="9" font-weight="normal" fill="#444">staff chat, case view</text>
+<text x="348.0" y="174.0" font-size="9" font-weight="normal" fill="#444">hand-off inbox</text>
+<rect x="636.0" y="130.0" width="284.0" height="58.0" rx="5" fill="#fff4dd" stroke="#d69e2e" stroke-width="2.0"/>
+<text x="644.0" y="147.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Supervisor console</text>
+<text x="644.0" y="161.0" font-size="9" font-weight="normal" fill="#444">named approvals above</text>
+<text x="644.0" y="174.0" font-size="9" font-weight="normal" fill="#444">INR 5,000 limit</text>
+<rect x="932.0" y="130.0" width="284.0" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="940.0" y="147.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">LP analyst console</text>
+<text x="940.0" y="161.0" font-size="9" font-weight="normal" fill="#444">fraud thresholds, review</text>
+<text x="940.0" y="174.0" font-size="9" font-weight="normal" fill="#444">queue, audit view</text>
+<rect x="30.0" y="220.0" width="1200.0" height="116.0" rx="8" fill="#f7f9fc" stroke="#b8c4d2" stroke-width="1.2"/>
+<text x="44.0" y="242.0" font-size="12" font-weight="bold" fill="#1d2b3a">2  Input and output guardrails</text>
+<text x="44.0" y="258.0" font-size="9.5" font-weight="normal" fill="#555">Inbound (left): auth, prompt-injection check, PII masking, rate limit. Outbound (right): grounding, citation and policy filter.</text>
+<rect x="44.0" y="266.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="52.0" y="283.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">API gateway</text>
+<text x="52.0" y="297.0" font-size="9" font-weight="normal" fill="#444">Kong: auth, rate limits, keys</text>
+<text x="52.0" y="310.0" font-size="9" font-weight="normal" fill="#444">(Azure: API Management)</text>
+<rect x="241.3" y="266.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="249.3" y="283.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Prompt-injection check</text>
+<text x="249.3" y="297.0" font-size="9" font-weight="normal" fill="#444">Llama Prompt Guard 2, local</text>
+<text x="249.3" y="310.0" font-size="9" font-weight="normal" fill="#444">(Azure: Prompt Shields)</text>
+<rect x="438.7" y="266.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="446.7" y="283.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">PII detection, masking</text>
+<text x="446.7" y="297.0" font-size="9" font-weight="normal" fill="#444">Microsoft Presidio</text>
+<text x="446.7" y="310.0" font-size="9" font-weight="normal" fill="#444">(Azure: AI Language PII)</text>
+<rect x="636.0" y="266.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="644.0" y="283.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Groundedness check</text>
+<text x="644.0" y="297.0" font-size="9" font-weight="normal" fill="#444">NLI or RAG faithfulness model</text>
+<text x="644.0" y="310.0" font-size="9" font-weight="normal" fill="#444">(Azure: groundedness detection)</text>
+<rect x="833.3" y="266.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="841.3" y="283.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Citation enforcer</text>
+<text x="841.3" y="297.0" font-size="9" font-weight="normal" fill="#444">code: every claim cites</text>
+<text x="841.3" y="310.0" font-size="9" font-weight="normal" fill="#444">its clause and policy version</text>
+<rect x="1030.7" y="266.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="1038.7" y="283.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Policy and toxicity filter</text>
+<text x="1038.7" y="297.0" font-size="9" font-weight="normal" fill="#444">Llama Guard 3, local</text>
+<text x="1038.7" y="310.0" font-size="9" font-weight="normal" fill="#444">(Azure: Content Safety)</text>
+<line x1="630.0" y1="260.0" x2="630.0" y2="330.0" stroke="#b8c4d2" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="30.0" y="356.0" width="1200.0" height="116.0" rx="8" fill="#eef5ff" stroke="#2b6cb0" stroke-width="1.5"/>
+<text x="44.0" y="378.0" font-size="12" font-weight="bold" fill="#1d2b3a">3  Orchestrator (LangGraph supervisor)</text>
+<text x="44.0" y="394.0" font-size="9.5" font-weight="normal" fill="#555">Shared state, memory, routing, step limits, retries and timeouts. Containers hold no state; state lives in PostgreSQL.</text>
+<rect x="44.0" y="402.0" width="382.7" height="58.0" rx="5" fill="#eef5ff" stroke="#2b6cb0" stroke-width="2.0"/>
+<text x="52.0" y="419.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">LangGraph supervisor on Kubernetes</text>
+<text x="52.0" y="433.0" font-size="9" font-weight="normal" fill="#444">routes intake, decision, action,</text>
+<text x="52.0" y="446.0" font-size="9" font-weight="normal" fill="#444">escalation (Azure: Container Apps)</text>
+<rect x="438.7" y="402.0" width="382.7" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="446.7" y="419.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Shared state and memory</text>
+<text x="446.7" y="433.0" font-size="9" font-weight="normal" fill="#444">PostgreSQL: sessions, cases,</text>
+<text x="446.7" y="446.0" font-size="9" font-weight="normal" fill="#444">idempotency keys (Azure: Cosmos DB)</text>
+<rect x="833.3" y="402.0" width="382.7" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="841.3" y="419.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Limits, cache and retries</text>
+<text x="841.3" y="433.0" font-size="9" font-weight="normal" fill="#444">max steps, tool calls, timeouts, backoff</text>
+<text x="841.3" y="446.0" font-size="9" font-weight="normal" fill="#444">Valkey cache, short TTL (Azure: Redis)</text>
+<rect x="30.0" y="492.0" width="1200.0" height="116.0" rx="8" fill="#f7f9fc" stroke="#b8c4d2" stroke-width="1.2"/>
+<text x="44.0" y="514.0" font-size="12" font-weight="bold" fill="#1d2b3a">4  Specialist agents</text>
+<text x="44.0" y="530.0" font-size="9.5" font-weight="normal" fill="#555">The LLM reasons and talks. Rules and ML compute eligibility, risk and amounts. Only the Action agent writes, after the gate. Open-weight models served locally by vLLM or Ollama.</text>
+<rect x="44.0" y="538.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="52.0" y="555.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Intake agent</text>
+<text x="52.0" y="569.0" font-size="9" font-weight="normal" fill="#444">reason, order ID, evidence</text>
+<text x="52.0" y="582.0" font-size="9" font-weight="normal" fill="#444">fast local model (Qwen, Llama)</text>
+<rect x="281.6" y="538.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="289.6" y="555.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Knowledge agent</text>
+<text x="289.6" y="569.0" font-size="9" font-weight="normal" fill="#444">RAG, cited clauses</text>
+<text x="289.6" y="582.0" font-size="9" font-weight="normal" fill="#444">version by order date</text>
+<rect x="519.2" y="538.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="527.2" y="555.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Decision agent</text>
+<text x="527.2" y="569.0" font-size="9" font-weight="normal" fill="#444">calls rules and fraud score</text>
+<text x="527.2" y="582.0" font-size="9" font-weight="normal" fill="#444">no LLM math on money</text>
+<rect x="756.8" y="538.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="764.8" y="555.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Action agent</text>
+<text x="764.8" y="569.0" font-size="9" font-weight="normal" fill="#444">refund, exchange, credit,</text>
+<text x="764.8" y="582.0" font-size="9" font-weight="normal" fill="#444">pickup: only writer</text>
+<rect x="994.4" y="538.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="1002.4" y="555.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Escalation agent</text>
+<text x="1002.4" y="569.0" font-size="9" font-weight="normal" fill="#444">LLM case summary</text>
+<text x="1002.4" y="582.0" font-size="9" font-weight="normal" fill="#444">larger local model, hand-off</text>
+<rect x="30.0" y="628.0" width="1200.0" height="116.0" rx="8" fill="#fff8ec" stroke="#d69e2e" stroke-width="1.8"/>
+<text x="44.0" y="650.0" font-size="12" font-weight="bold" fill="#1d2b3a">5  Human approval gate</text>
+<text x="44.0" y="666.0" font-size="9.5" font-weight="normal" fill="#555">High-impact actions wait for a named approver: refunds above INR 5,000, high fraud risk, customer rights. Overrides are logged.</text>
+<rect x="44.0" y="674.0" width="382.7" height="58.0" rx="5" fill="#fff4dd" stroke="#d69e2e" stroke-width="2.0"/>
+<text x="52.0" y="691.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Refund above INR 5,000</text>
+<text x="52.0" y="705.0" font-size="9" font-weight="normal" fill="#444">supervisor approves; Temporal</text>
+<text x="52.0" y="718.0" font-size="9" font-weight="normal" fill="#444">workflow waits for signal (Azure: Durable Fn)</text>
+<rect x="438.7" y="674.0" width="382.7" height="58.0" rx="5" fill="#fff4dd" stroke="#d69e2e" stroke-width="2.0"/>
+<text x="446.7" y="691.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">High fraud risk</text>
+<text x="446.7" y="705.0" font-size="9" font-weight="normal" fill="#444">human agent reviews;</text>
+<text x="446.7" y="718.0" font-size="9" font-weight="normal" fill="#444">LLM never auto-rejects</text>
+<rect x="833.3" y="674.0" width="382.7" height="58.0" rx="5" fill="#fff4dd" stroke="#d69e2e" stroke-width="2.0"/>
+<text x="841.3" y="691.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Override and approval log</text>
+<text x="841.3" y="705.0" font-size="9" font-weight="normal" fill="#444">approver ID, reason, timestamp</text>
+<text x="841.3" y="718.0" font-size="9" font-weight="normal" fill="#444">to audit store (MinIO object lock)</text>
+<rect x="30.0" y="764.0" width="1200.0" height="184.0" rx="8" fill="#f7f9fc" stroke="#b8c4d2" stroke-width="1.2"/>
+<text x="44.0" y="786.0" font-size="12" font-weight="bold" fill="#1d2b3a">6  Tools and systems</text>
+<text x="44.0" y="802.0" font-size="9.5" font-weight="normal" fill="#555">Enterprise REST APIs (CartNova; mocks in prototype), ML and rules, knowledge index. Called only by specialist agents, through allow-listed tools with typed limits.</text>
+<rect x="44.0" y="810.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#555555" stroke-width="1.2"/>
+<text x="52.0" y="827.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">OMS</text>
+<text x="52.0" y="841.0" font-size="9" font-weight="normal" fill="#444">orders, delivery dates</text>
+<rect x="281.6" y="810.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#555555" stroke-width="1.2"/>
+<text x="289.6" y="827.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Payments and refunds</text>
+<text x="289.6" y="841.0" font-size="9" font-weight="normal" fill="#444">tokens only, idempotency key</text>
+<rect x="519.2" y="810.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#555555" stroke-width="1.2"/>
+<text x="527.2" y="827.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">WMS</text>
+<text x="527.2" y="841.0" font-size="9" font-weight="normal" fill="#444">restock grade, stock status</text>
+<rect x="756.8" y="810.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#555555" stroke-width="1.2"/>
+<text x="764.8" y="827.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Pickup and drop</text>
+<text x="764.8" y="841.0" font-size="9" font-weight="normal" fill="#444">async booking via RabbitMQ</text>
+<text x="764.8" y="854.0" font-size="9" font-weight="normal" fill="#444">queue (Azure: Service Bus)</text>
+<rect x="994.4" y="810.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#555555" stroke-width="1.2"/>
+<text x="1002.4" y="827.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">CRM</text>
+<text x="1002.4" y="841.0" font-size="9" font-weight="normal" fill="#444">customer history,</text>
+<text x="1002.4" y="854.0" font-size="9" font-weight="normal" fill="#444">prior returns</text>
+<rect x="44.0" y="878.0" width="459.2" height="58.0" rx="5" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.4"/>
+<text x="52.0" y="895.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Fraud score endpoint (ML)</text>
+<text x="52.0" y="909.0" font-size="9" font-weight="normal" fill="#444">existing endpoint, risk band only</text>
+<text x="52.0" y="922.0" font-size="9" font-weight="normal" fill="#444">timeout: route to human review, never auto-reject</text>
+<rect x="519.2" y="878.0" width="459.2" height="58.0" rx="5" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.4"/>
+<text x="527.2" y="895.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Return rules engine (code)</text>
+<text x="527.2" y="909.0" font-size="9" font-weight="normal" fill="#444">return window, category, INR 5,000 limit</text>
+<text x="527.2" y="922.0" font-size="9" font-weight="normal" fill="#444">versioned config, enforced in code</text>
+<rect x="994.4" y="878.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="1002.4" y="895.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Knowledge index: pgvector</text>
+<text x="1002.4" y="909.0" font-size="9" font-weight="normal" fill="#444">PostgreSQL, open source</text>
+<text x="1002.4" y="922.0" font-size="9" font-weight="normal" fill="#444">metadata filters: version, dates</text>
+<rect x="30.0" y="968.0" width="1200.0" height="116.0" rx="8" fill="#f7f9fc" stroke="#b8c4d2" stroke-width="1.2"/>
+<text x="44.0" y="990.0" font-size="12" font-weight="bold" fill="#1d2b3a">7  Data and ingestion pipeline</text>
+<text x="44.0" y="1006.0" font-size="9.5" font-weight="normal" fill="#555">Batch and event ingest: clean, chunk, embed, version by policy effective date. Sale overlays load by config, with no redeploy.</text>
+<rect x="44.0" y="1014.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="52.0" y="1031.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Policy object store</text>
+<text x="52.0" y="1045.0" font-size="9" font-weight="normal" fill="#444">MinIO bucket, versioned</text>
+<text x="52.0" y="1058.0" font-size="9" font-weight="normal" fill="#444">returns, warranty, care guides</text>
+<line x1="267.6" y1="1043.0" x2="279.6" y2="1043.0" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="281.6" y="1014.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="289.6" y="1031.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Change notification</text>
+<text x="289.6" y="1045.0" font-size="9" font-weight="normal" fill="#444">MinIO bucket events</text>
+<text x="289.6" y="1058.0" font-size="9" font-weight="normal" fill="#444">starts ingest, no polling</text>
+<line x1="505.2" y1="1043.0" x2="517.2" y2="1043.0" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="519.2" y="1014.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="527.2" y="1031.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Ingest job</text>
+<text x="527.2" y="1045.0" font-size="9" font-weight="normal" fill="#444">validate, clean, chunk</text>
+<text x="527.2" y="1058.0" font-size="9" font-weight="normal" fill="#444">bad files to dead letter</text>
+<line x1="742.8" y1="1043.0" x2="754.8" y2="1043.0" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="756.8" y="1014.0" width="221.6" height="58.0" rx="5" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="764.8" y="1031.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Embed</text>
+<text x="764.8" y="1045.0" font-size="9" font-weight="normal" fill="#444">bge-m3 embeddings, local</text>
+<text x="764.8" y="1058.0" font-size="9" font-weight="normal" fill="#444">(Azure: OpenAI embeddings)</text>
+<line x1="980.4" y1="1043.0" x2="992.4" y2="1043.0" stroke="#555" stroke-width="1.2" marker-end="url(#arr)"/>
+<rect x="994.4" y="1014.0" width="221.6" height="58.0" rx="5" fill="#f3f0ff" stroke="#6b46c1" stroke-width="1.2"/>
+<text x="1002.4" y="1031.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Index load</text>
+<text x="1002.4" y="1045.0" font-size="9" font-weight="normal" fill="#444">active version flag</text>
+<text x="1002.4" y="1058.0" font-size="9" font-weight="normal" fill="#444">sale overlay: config, no redeploy</text>
+<rect x="30.0" y="1104.0" width="1200.0" height="116.0" rx="8" fill="#ececec" stroke="#888888" stroke-width="1.2"/>
+<text x="44.0" y="1126.0" font-size="12" font-weight="bold" fill="#1d2b3a">8  Trust and operations (runs across every layer)</text>
+<text x="44.0" y="1142.0" font-size="9.5" font-weight="normal" fill="#555">IAM and secrets, audit log, tracing and dashboards, evaluation and drift, CI/CD with rollback. All open source; Azure equivalents in brackets.</text>
+<rect x="44.0" y="1150.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2"/>
+<text x="52.0" y="1167.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Identity and secrets</text>
+<text x="52.0" y="1181.0" font-size="9" font-weight="normal" fill="#444">Keycloak, per-service identity</text>
+<text x="52.0" y="1194.0" font-size="9" font-weight="normal" fill="#444">OpenBao (Azure: Key Vault)</text>
+<rect x="241.3" y="1150.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2"/>
+<text x="249.3" y="1167.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Audit log</text>
+<text x="249.3" y="1181.0" font-size="9" font-weight="normal" fill="#444">immutable MinIO bucket</text>
+<text x="249.3" y="1194.0" font-size="9" font-weight="normal" fill="#444">who, inputs, model, prompt</text>
+<rect x="438.7" y="1150.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2"/>
+<text x="446.7" y="1167.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Tracing and dashboards</text>
+<text x="446.7" y="1181.0" font-size="9" font-weight="normal" fill="#444">OpenTelemetry, Prometheus,</text>
+<text x="446.7" y="1194.0" font-size="9" font-weight="normal" fill="#444">Grafana (Azure: App Insights)</text>
+<rect x="636.0" y="1150.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2"/>
+<text x="644.0" y="1167.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Evals and drift</text>
+<text x="644.0" y="1181.0" font-size="9" font-weight="normal" fill="#444">Ragas or promptfoo, 30+ cases</text>
+<text x="644.0" y="1194.0" font-size="9" font-weight="normal" fill="#444">drift check on return reasons</text>
+<rect x="833.3" y="1150.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2"/>
+<text x="841.3" y="1167.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">CI/CD and rollback</text>
+<text x="841.3" y="1181.0" font-size="9" font-weight="normal" fill="#444">Gitea or GitHub Actions, Argo CD</text>
+<text x="841.3" y="1194.0" font-size="9" font-weight="normal" fill="#444">blue-green on Kubernetes</text>
+<rect x="1030.7" y="1150.0" width="185.3" height="58.0" rx="5" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2"/>
+<text x="1038.7" y="1167.0" font-size="10.5" font-weight="bold" fill="#1d2b3a">Defense and monitoring</text>
+<text x="1038.7" y="1181.0" font-size="9" font-weight="normal" fill="#444">Trivy image scan, Falco</text>
+<text x="1038.7" y="1194.0" font-size="9" font-weight="normal" fill="#444">runtime (Azure: Defender)</text>
+<line x1="630.0" y1="201.0" x2="630.0" y2="219.0" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="630.0" y1="337.0" x2="630.0" y2="355.0" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="630.0" y1="473.0" x2="630.0" y2="491.0" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="630.0" y1="609.0" x2="630.0" y2="627.0" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="630.0" y1="745.0" x2="630.0" y2="763.0" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="630.0" y1="949.0" x2="630.0" y2="967.0" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="630.0" y1="1085.0" x2="630.0" y2="1103.0" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="1105.2" y1="1014.0" x2="1105.2" y2="937.0" stroke="#6b46c1" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrP)"/>
+<rect x="30.0" y="1244.0" width="1200.0" height="124.0" rx="8" fill="#ffffff" stroke="#b8c4d2" stroke-width="1.2"/>
+<text x="44.0" y="1266.0" font-size="12" font-weight="bold" fill="#1d2b3a">One request, end to end</text>
+<text x="44" y="1290" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">1.  </tspan>Chat message arrives; Traefik, Kong and the prompt-injection check run first.</text>
+<text x="44" y="1309" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">2.  </tspan>Intake extracts reason and order ID; OMS lookup runs as a tool call.</text>
+<text x="44" y="1328" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">3.  </tspan>Knowledge agent pulls the clause for the order date and cites it.</text>
+<text x="44" y="1347" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">4.  </tspan>Rules check window and category; fraud score fetched. No LLM in the verdict.</text>
+<text x="634" y="1290" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">5.  </tspan>At or below INR 5,000 and low risk: Action agent refunds via a Payments token.</text>
+<text x="634" y="1309" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">6.  </tspan>Above INR 5,000 or high risk: Temporal workflow waits for a named approver.</text>
+<text x="634" y="1328" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">7.  </tspan>Pickup booked async via RabbitMQ; WMS receives the restock grade.</text>
+<text x="634" y="1347" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">8.  </tspan>Reply cites the reason; each step is logged with model and prompt version.</text>
+<rect x="30.0" y="1382.0" width="1200.0" height="118.0" rx="8" fill="#ffffff" stroke="#b8c4d2" stroke-width="1.2"/>
+<text x="44.0" y="1404.0" font-size="12" font-weight="bold" fill="#1d2b3a">Failure handling per external dependency</text>
+<text x="44" y="1426" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">OMS, WMS, CRM, pickup: </tspan>timeout, retry with backoff, circuit breaker; safe message, no unsafe action.</text>
+<text x="44" y="1442" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">Payments timeouts (1 in 10 calls): </tspan>retry with backoff; refund queued in RabbitMQ with idempotency key; customer told it is delayed, not failed.</text>
+<text x="44" y="1458" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">Fraud score down: </tspan>route to human review; never auto-approve or auto-reject.</text>
+<text x="44" y="1474" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">Local model server or Llama Guard down: </tspan>safe holding message and hand-off to a human with the case summary.</text>
+<text x="44" y="1490" font-size="9.5" fill="#1d2b3a"><tspan font-weight="bold">Knowledge index stale or version missing: </tspan>answer shows policy version and date, or the case escalates; no uncited claims.</text>
+<line x1="44.0" y1="1524.0" x2="78.0" y2="1524.0" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="86.0" y="1528.0" font-size="9.5" font-weight="normal" fill="#444">Synchronous call</text>
+<line x1="214.0" y1="1524.0" x2="248.0" y2="1524.0" stroke="#6b46c1" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrP)"/>
+<text x="256.0" y="1528.0" font-size="9.5" font-weight="normal" fill="#444">Asynchronous, queued</text>
+<rect x="424.0" y="1518.0" width="16.0" height="12.0" rx="2" fill="#fff4dd" stroke="#d69e2e" stroke-width="2.0"/>
+<text x="446.0" y="1528.0" font-size="9.5" font-weight="normal" fill="#444">Human gate or money path</text>
+<rect x="592.8" y="1518.0" width="16.0" height="12.0" rx="2" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="614.8" y="1528.0" font-size="9.5" font-weight="normal" fill="#444">LLM agent (local)</text>
+<rect x="725.2" y="1518.0" width="16.0" height="12.0" rx="2" fill="#ffffff" stroke="#2f855a" stroke-width="1.2"/>
+<text x="747.2" y="1528.0" font-size="9.5" font-weight="normal" fill="#444">Open-source service</text>
+<rect x="868.0" y="1518.0" width="16.0" height="12.0" rx="2" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.4"/>
+<text x="890.0" y="1528.0" font-size="9.5" font-weight="normal" fill="#444">ML or rules (decision tool)</text>
+<rect x="1052.4" y="1518.0" width="16.0" height="12.0" rx="2" fill="#ffffff" stroke="#555555" stroke-width="1.2"/>
+<text x="1074.4" y="1528.0" font-size="9.5" font-weight="normal" fill="#444">CartNova system</text>
+<text x="44.0" y="1560.0" font-size="10" font-weight="bold" fill="#1d2b3a">Control rule: code and rules decide money and eligibility; ML scores risk; the LLM converses and explains.</text>
+<text x="44.0" y="1576.0" font-size="10" font-weight="bold" fill="#1d2b3a">Only the Action agent writes to CartNova systems, and only after the human gate for high-impact actions.</text>
+</svg>
