@@ -27,6 +27,7 @@ python3 -m unittest mock_api/test_mock_api.py -v
 | Health | `GET /health` | No key needed |
 | OMS | `GET /oms/customers/{id}/orders[?status=]` | Newest first |
 | OMS | `GET /oms/orders/{id}` | Includes `payment_token`, as the OMS does |
+| OMS | `POST /oms/exchanges` | Replacement order for an exchange. Body: `return_id`, `order_id`. One per return: a repeat returns the first (200); a different order for the same return returns 409. Added for D2 (not in the original six-system brief) |
 | CRM | `GET /crm/customers/{id}` | Profile, 90-day and total return counts, return history |
 | Fraud | `POST /fraud/score` | `{return_id}` returns the dataset score (`source: dataset`). For an unknown return, send `amount_inr` and features; the result is a heuristic stand-in (`source: heuristic`) |
 | Payments | `POST /payments/refunds` | Requires `Idempotency-Key`. Body: `order_id`, `amount_inr`, `payment_token` |

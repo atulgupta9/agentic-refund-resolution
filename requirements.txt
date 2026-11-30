@@ -3,3 +3,7 @@ uvicorn==0.54.0
 httpx==0.29.0
 pydantic==2.14.4
 pytest==9.2.0
+langgraph==1.2.24
+langgraph-checkpoint-postgres==3.2.1
+psycopg[binary]==3.3.9
+pika==1.5.0

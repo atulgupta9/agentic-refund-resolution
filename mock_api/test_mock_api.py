@@ -170,6 +170,28 @@ class MockApiTests(unittest.TestCase):
         self.assertEqual((s1, s2), (201, 200))
         self.assertEqual(c1["credit_id"], c2["credit_id"])
 
+    # ---- OMS exchanges -------------------------------------------------------
+    def test_exchange_is_created_once_per_return(self):
+        body = {"return_id": "RET-E1", "order_id": DEMO_ORDER}
+        s1, e1 = self.call("POST", "/oms/exchanges", body)
+        s2, e2 = self.call("POST", "/oms/exchanges", body)
+        self.assertEqual((s1, s2), (201, 200))
+        self.assertEqual(e1["exchange_id"], e2["exchange_id"])
+        self.assertEqual(self.call("GET", "/mock/state")[1]["exchanges"], 1)
+
+    def test_exchange_validation(self):
+        self.assertEqual(self.call("POST", "/oms/exchanges", {"order_id": DEMO_ORDER})[0], 422)
+        self.assertEqual(self.call("POST", "/oms/exchanges", {"return_id": "RET-E2", "order_id": "ORD-NOPE"})[0], 404)
+        self.call("POST", "/oms/exchanges", {"return_id": "RET-E3", "order_id": DEMO_ORDER})
+        orders = self.call("GET", f"/oms/customers/{DEMO_CUST}/orders")[1]["orders"]
+        other = next(o["order_id"] for o in orders if o["order_id"] != DEMO_ORDER)
+        self.assertEqual(self.call("POST", "/oms/exchanges", {"return_id": "RET-E3", "order_id": other})[0], 409)
+
+    def test_reset_clears_exchanges(self):
+        self.call("POST", "/oms/exchanges", {"return_id": "RET-E4", "order_id": DEMO_ORDER})
+        self.call("POST", "/mock/reset")
+        self.assertEqual(self.call("GET", "/mock/state")[1]["exchanges"], 0)
+
     # ---- WMS -----------------------------------------------------------------
     def test_restock_grade_validation_and_idempotency(self):
         body = {"return_id": "RET-X", "sku": "SKU-DEMO-SHIRT", "grade": "liquidate"}

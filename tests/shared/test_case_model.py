@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.shared.case import Actor, Case, CaseStatus, TraceEvent
-from app.shared.constants import AUTH_LIMIT, BASE_WINDOW_DAYS, DEFECT_WINDOW_DAYS
+from app.shared.constants import AUTH_LIMIT
 
 
 def _case() -> Case:
@@ -80,6 +80,9 @@ def test_auth_limit_ignores_environment(monkeypatch):
 
 
 def test_constants_match_plan_section_5_7():
+    from app.shared import constants
+
     assert AUTH_LIMIT == 5000
-    assert BASE_WINDOW_DAYS == {"Fashion": 30, "Footwear": 30, "Electronics": 7, "Home": 15, "Beauty": 7}
-    assert DEFECT_WINDOW_DAYS == 30
+    # Windows moved to D1's per-version rule table; see tests/features/d1_eligibility.
+    assert not hasattr(constants, "BASE_WINDOW_DAYS")
+    assert not hasattr(constants, "DEFECT_WINDOW_DAYS")

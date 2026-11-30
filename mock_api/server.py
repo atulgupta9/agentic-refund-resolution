@@ -152,6 +152,7 @@ class Store:
             self.credits: dict[str, dict] = {}
             self.pickups: dict[str, dict] = {}
             self.restock: dict[str, dict] = {}
+            self.exchanges: dict[str, dict] = {}   # keyed by return_id, one exchange per return
             self.idem: dict[tuple, dict] = {}
             self.timeout_armed = False
 
@@ -160,6 +161,7 @@ class Store:
             return {
                 "payments_timeout_armed": self.timeout_armed,
                 "refunds": len(self.refunds), "credits": len(self.credits),
+                "exchanges": len(self.exchanges),
                 "pickups": len(self.pickups), "restock_records": len(self.restock),
                 "orders": len(self.orders), "customers": len(self.customers),
                 "returns": len(self.returns), "overlay_loaded": self.overlay_loaded,
@@ -182,6 +184,24 @@ class Store:
         if o is None:
             raise ApiError(404, "order_not_found", f"Unknown order {oid}")
         return _public(o)
+
+    def create_exchange(self, body: dict) -> tuple[int, dict]:
+        """Replacement order for an exchange. One per return: a repeat returns the first (200)."""
+        with self.lock:
+            rid, oid = body.get("return_id"), body.get("order_id")
+            if not rid:
+                raise ApiError(422, "return_id_required", "return_id is required")
+            if oid not in self.orders:
+                raise ApiError(404, "order_not_found", f"Unknown order {oid}")
+            existing = self.exchanges.get(rid)
+            if existing is not None:
+                if existing["order_id"] != oid:
+                    raise ApiError(409, "exchange_conflict", f"Return {rid} already has an exchange for another order")
+                return 200, existing
+            ex = {"exchange_id": "EXC-" + uuid.uuid4().hex[:10].upper(), "return_id": rid, "order_id": oid,
+                  "status": "created", "created_at": _now_iso()}
+            self.exchanges[rid] = ex
+            return 201, ex
 
     def slots(self, oid: str, mode: str | None) -> list[dict]:
         if oid not in self.orders:
@@ -351,6 +371,8 @@ def dispatch(store: Store, method: str, path: str, query: dict, headers, body: d
         return 200, {"customer_id": parts[2], "orders": store.customer_orders(parts[2], status)}
     if method == "GET" and len(parts) == 3 and parts[:2] == ["oms", "orders"]:
         return 200, store.order(parts[2])
+    if method == "POST" and path == "/oms/exchanges":
+        return store.create_exchange(body)
     if method == "GET" and len(parts) == 3 and parts[:2] == ["crm", "customers"]:
         return 200, store.customer_profile(parts[2])
     if method == "POST" and path == "/fraud/score":
