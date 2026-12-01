@@ -27,6 +27,7 @@ from app.features.c5_policy.router import router as c5_router
 from app.features.d1_eligibility.router import router as d1_router
 from app.features.d2_resolution.router import router as d2_router
 from app.features.d3_logistics.router import router as d3_router
+from app.features.o2_observability.router import router as o2_router
 from app.features.t3_audit.api import router as audit_router
 from app.features.t3_audit.sink import store_sink
 from app.features.t3_audit.store import AuditStore
@@ -93,6 +94,7 @@ def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None) 
     app.include_router(d2_router)
     app.include_router(d3_router)
     app.include_router(audit_router)
+    app.include_router(o2_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

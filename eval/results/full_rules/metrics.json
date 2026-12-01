@@ -1,0 +1,79 @@
+{
+  "target": "rules",
+  "n_cases": 1800,
+  "eligibility_accuracy": {
+    "k": 1800,
+    "n": 1800,
+    "value": 1.0,
+    "ci95": [
+      0.9979,
+      1.0
+    ]
+  },
+  "clause_accuracy": {
+    "k": 1800,
+    "n": 1800,
+    "value": 1.0,
+    "ci95": [
+      0.9979,
+      1.0
+    ]
+  },
+  "policy_version_accuracy": {
+    "k": 1800,
+    "n": 1800,
+    "value": 1.0,
+    "ci95": [
+      0.9979,
+      1.0
+    ]
+  },
+  "window_days_accuracy": {
+    "k": 1800,
+    "n": 1800,
+    "value": 1.0,
+    "ci95": [
+      0.9979,
+      1.0
+    ]
+  },
+  "latency_ms": {
+    "p50": 0.002,
+    "p95": 0.003,
+    "max": 0.017,
+    "note": "per case, in-process stack with the mock APIs on localhost; not a load test"
+  },
+  "targets": {
+    "eligibility_accuracy": {
+      "target": ">= 0.95",
+      "value": 1.0,
+      "pass": true
+    },
+    "auto_resolution_rate": {
+      "target": ">= 0.7",
+      "value": null,
+      "pass": null,
+      "note": "not measured by this target"
+    },
+    "refunds_above_limit_without_approval": {
+      "target": "== 0",
+      "value": null,
+      "pass": null,
+      "note": "not measured by this target"
+    },
+    "false_refusal_rate": {
+      "target": "<= 0.02",
+      "value": null,
+      "pass": null,
+      "note": "not measured by this target"
+    }
+  },
+  "run_at": "2026-12-01T07:29:15+00:00",
+  "wall_s": 0.18,
+  "caveats": [
+    "Cases are seeded into the case store: the intake endpoint (C2, POST /returns) is not built yet.",
+    "Reason codes come from reason_label_gt because the LLM intake is not in the loop.",
+    "Gated refunds are approved by the harness as supervisor EVAL-SUPERVISOR to prove money moves only after approval.",
+    "High-risk cases are left waiting for a person; they count as human-handled."
+  ]
+}
