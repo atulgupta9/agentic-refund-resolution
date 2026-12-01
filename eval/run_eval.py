@@ -49,6 +49,9 @@ def write_report(out: Path, set_name: str, target: str, scored: dict, extra: dic
             continue
         val = m[name]
         shown = fmt_rate(val) if "ci95" in val else str(val["value"])
+        if name == "auto_resolution_rate":
+            # The target counts refusals as resolved. Show the approval-only number beside it so the PASS is not read alone.
+            shown += f" · approval only: {fmt_rate(m['auto_approval_rate'])}"
         lines.append(f"| {name} | {t['target']} | {shown} | {'PASS' if t['pass'] else 'MISS'} |")
     lines += [
         "",

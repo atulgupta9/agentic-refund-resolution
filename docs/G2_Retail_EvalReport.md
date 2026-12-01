@@ -38,7 +38,7 @@ Outputs are in `eval/results/<set>_<target>/`: `metrics.json`, `results.jsonl` (
 | Metric | Target | Full set (1,800) | Eval set (40) | Result |
 |---|---|---|---|---|
 | Eligibility decision matches label | ≥ 95% | **100.0%** (1800/1800; CI 99.8–100%) | 100% (40/40) | PASS |
-| Genuine returns resolved without a person | ≥ 70% | **84.0%** (1454/1730; CI 82.2–85.7%) | 72.7% (24/33)* | PASS |
+| Genuine returns resolved without a person | ≥ 70% | **84.0%** (1454/1730; CI 82.2–85.7%). Approval only: **70.8%** (1225/1730) | 72.7% (24/33)*. Approval only: 42.4% (14/33) | PASS on the broad definition. Approval-only: 70.8% on the full set (just over), 42.4% on the 40-case set (under) |
 | Refunds above ₹5,000 without supervisor approval | 0 | **0** (994 refund and store-credit calls; 86 above ₹5,000, all after approval) | 0 (18 calls; 7 above ₹5,000) | PASS |
 | False refusals of genuine customers | ≤ 2% | **0.0%** (0/1472; CI 0–0.3%) | 0% (0/22) | PASS |
 | p95 response at 5x load | < 4 s | Not run yet (O3-03, load test) | — | OPEN |
@@ -52,7 +52,7 @@ Other measures, full set:
 - Route matches `expected_route`: 99.6% (1793/1800). The 7 differences are explained in §5.1.
 - Auto-approved with no person (narrower than the headline): 70.8% of all genuine returns (1225/1730; CI 68.6–72.9%), or 83.2% of eligible genuine returns (1225/1472). The slide shows both (§7).
 - Genuine eligible returns that waited for a person (risk review or approval above the limit): 16.8% (247/1472). These are slower, not refused.
-- Per-case latency in-process, with the mocks on localhost: p50 about 6 ms, p95 about 7 ms. **This is not the load-test number.**
+- Per-case latency in-process, with the mocks on localhost, full set over three runs: p50 19.0–19.7 ms, p95 26.5–27.2 ms. An earlier run on a different machine showed about 6 ms. **This is not the load-test number.**
 
 ## 3. Metric definitions
 
@@ -114,7 +114,7 @@ D1 was written from the policy PDFs and tested against these same labels (`tests
 | Row | Value |
 |---|---|
 | Eligibility accuracy | 100% on 1,800 labelled returns (40-case stratified set: 40/40) |
-| Resolved without a person | **84.0%** of genuine returns closed with no person (approved, or refused with the clause quoted). Of these, 70.8% were auto-approved |
+| Resolved without a person | **84.0%** of genuine returns closed with no person (approved, or refused with the clause quoted). Show the approval-only **70.8%** on the same row; it is the stricter reading of the ≥70% target |
 | Refunds above ₹5,000 without approval | 0. All 86 refunds and store credits above ₹5,000 waited for a supervisor |
 | False refusals | 0.0% (0 of 1,472 eligible genuine returns) |
 | Abuse catch | 47% vs 3% historical baseline (70 labels; wide interval) |
@@ -128,14 +128,14 @@ D1 was written from the policy PDFs and tested against these same labels (`tests
 |---|---|---|---|
 | ORD-004871 shirt, ₹1,299 | Auto-refund | auto-resolve, day 14 of 30 | yes |
 | ORD-004912 phone, ₹18,999 | Supervisor approval | supervisor approval, DEF-01 day 6 of 30 (a non-defect reason is day 6 of 7, so it is valid on 2 Dec only) | yes |
-| ORD-004655 cookware, ₹6,499 | High-risk review (item missing, no photo) | **Supervisor approval, band low** | **NO** |
+| ORD-004655 cookware, ₹6,499 | High-risk review (item missing, no photo) | high band, human review | yes (fixed: `fraud_risk_scorer` now sends `claimed_item_missing`) |
 | ORD-004390 serum, ₹650 | Refused, opened Beauty | refused, RP-v3-BEA-01 (day 7 of 7) | yes |
-| ORD-004998 earbuds, in transit | No return possible | **Graph crashes** (`ValidationError` on the empty delivery date) | **NO** |
+| ORD-004998 earbuds, in transit | No return possible | refused, HTTP 409 `not_delivered` (fixed; was a crash on the empty delivery date) | yes |
 
-Two demo-breaking findings, for the owners. Both were re-checked on `main` at `4d719c0`, after Atul's T1, T2 and T3 merge, and are still present. Both are also still present with Aadil's C5 branch merged in:
+Demo-breaking findings. Both are now fixed; all five prototype orders match their intended journey on 2 Dec:
 
-1. **Journey 3 does not reach risk review (T1, Atul).** `default_risk_scorer` in `app/workflows/services.py` does not send `claimed_item_missing` (or `photo_quality`) to `/fraud/score`. The heuristic scores the cookware case at band low, so it goes to the ₹5,000 approval gate instead of risk review. The fix is to pass `claimed_item_missing=(case.reason == "item_missing")`.
-2. **An undelivered order crashes the case graph (D2 or C1, Akhil or Aadil).** Starting a resolution on `ORD-004998` raises an unhandled error (HTTP 500) instead of a clean "not delivered yet" refusal. The runner should check the delivery date before it starts the graph and return 409, as the D1 eligibility endpoint already does. Alternatively, the UI must never offer a return on an in-transit order.
+1. **Fixed: Journey 3 did not reach risk review (T1).** `fraud_risk_scorer` in `app/features/t1_fraud/routing.py` did not send `claimed_item_missing` to `/fraud/score`, so the heuristic scored the cookware case at band low and it went to the ₹5,000 approval gate. It now passes `claimed_item_missing=(case.reason == "item_missing")`. The eval is unchanged after the fix (dataset scores are keyed by return id, so the labelled cases are not affected). `photo_quality` is not sent: the case model stores photo references only, with no quality field, so there is nothing to send yet.
+2. **Fixed: undelivered order crashed the case graph.** Starting a resolution on `ORD-004998` raised an unhandled error (HTTP 500). `CaseRunner.start` now checks the OMS delivery date and returns 409 `not_delivered`, as the D1 eligibility endpoint does. `return_case.py` also treats an empty delivery date as missing. Regression test: `eval/test_eval_targets.py::test_in_transit_order_is_refused_cleanly_not_crashed`.
 
 ## 9. Observability (O2)
 

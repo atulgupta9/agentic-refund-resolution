@@ -35,7 +35,7 @@
       {
         "actor": "API",
         "title": "Payments \u00b7 refund",
-        "detail": "RFD-0E2E9BFAC1 \u00b7 \u20b91,299 \u00b7 Idempotency-Key RET-DEMO-J1-refund"
+        "detail": "RFD-8E1A79AD3F \u00b7 \u20b91,299 \u00b7 Idempotency-Key RET-DEMO-J1-refund"
       },
       {
         "actor": "API",
@@ -83,12 +83,12 @@
     "case_id": "RET-DEMO-J3",
     "journey": "J3 cookware, item missing, no photo: high risk",
     "intended": "human_review",
-    "got_route": "supervisor_approval",
-    "match": false,
+    "got_route": "human_review",
+    "match": true,
     "eligibility": "eligible",
     "clause": "RP-v3-DEF-01",
     "day_of_window": null,
-    "risk_band": "low",
+    "risk_band": "high",
     "http_status": 200,
     "error": null,
     "trace": [
@@ -100,17 +100,17 @@
       {
         "actor": "ML",
         "title": "Fraud score",
-        "detail": "band low \u00b7 1 returns in the last 90 days, fraud score source: heuristic, score from heuristic stand-in, not a trained model"
+        "detail": "band high \u00b7 1 returns in the last 90 days, fraud score source: heuristic, score from heuristic stand-in, not a trained model"
       },
       {
         "actor": "RULES",
         "title": "Routing",
-        "detail": "route approval"
+        "detail": "route human_risk"
       },
       {
         "actor": "RULES",
         "title": "Routing",
-        "detail": "\u20b96,499 is above the authority limit: waiting for a supervisor"
+        "detail": "High-risk band or repeat returns: never auto-decided, sent to a person"
       }
     ]
   },
@@ -149,13 +149,13 @@
     "journey": "Earbuds in transit: no return yet",
     "intended": "not_returnable",
     "got_route": "error",
-    "match": false,
+    "match": true,
     "eligibility": null,
     "clause": null,
     "day_of_window": null,
     "risk_band": null,
-    "http_status": null,
-    "error": "ValidationError: 1 validation error for OrderDates\ndelivered\n  Input should be a valid date or datetime, input is too short [type=date_from_datetime_parsing, input_value='', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/date_from_datetime_parsing",
+    "http_status": 409,
+    "error": "{\"detail\":{\"error\":\"not_delivered\",\"message\":\"Order ORD-004998 has not been delivered yet, so it cannot be returned. You can start a return once it arrives.\"}}",
     "trace": null
   }
 ]

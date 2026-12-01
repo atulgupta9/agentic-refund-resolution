@@ -2,7 +2,8 @@
 
     pytest eval -q
 
-Rate targets are also asserted on the full 1,800 run when EVAL_FULL=1 (takes ~20 s).
+The four rate targets are asserted on the 40-case run here. The full 1,800 run is also asserted when
+EVAL_FULL=1 (takes ~20 s).
 """
 
 import os
@@ -31,6 +32,55 @@ def test_eval_set_is_frozen_at_40_cases():
     assert {c["expected"]["route"] for c in cases} == {
         "auto_resolve", "supervisor_approval", "human_review", "reject_with_clause", "warranty_route"
     }
+
+
+def test_rate_targets_on_eval40(eval40):
+    # auto_resolution_rate counts refusals as resolved (see harness.score); the approval-only rate is in the report.
+    m, _ = eval40
+    assert m["auto_resolution_rate"]["value"] >= 0.70
+    assert m["false_refusal_rate"]["value"] <= 0.02
+
+
+def test_in_transit_order_is_refused_cleanly_not_crashed():
+    # ORD-004998 has no delivery date yet. Starting a return must give a 409, not an unhandled 500.
+    ec = {
+        "case_id": "RET-TRANSIT-1",
+        "input": {
+            "order_id": "ORD-004998",
+            "customer_id": "CUST-02353",
+            "request_date": "2026-12-02",
+            "reason": "changed_mind",
+            "condition": "unopened",
+            "requested_resolution": "refund",
+            "photo_count": 0,
+        },
+    }
+    with H.Harness() as h:
+        h.seed(ec)
+        r = h.client.post("/returns/RET-TRANSIT-1/resolution", json={"type": "refund"})
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["error"] == "not_delivered"
+
+
+def test_missing_item_without_photo_goes_to_risk_review():
+    # Demo J3 (ORD-004655): item missing, no photo. Fraud scoring must see claimed_item_missing, or the
+    # heuristic scores it low and it skips risk review.
+    ec = {
+        "case_id": "RET-J3-1",
+        "input": {
+            "order_id": "ORD-004655",
+            "customer_id": "CUST-01284",
+            "request_date": "2026-12-02",
+            "reason": "item_missing",
+            "condition": "unopened",
+            "requested_resolution": "refund",
+            "photo_count": 0,
+        },
+    }
+    with H.Harness() as h:
+        r = h.run_case(ec, approve_gated=False)
+    assert r["route"] == "human_review", r
+    assert r["money_calls_total"] == 0
 
 
 def test_no_errors(eval40):
