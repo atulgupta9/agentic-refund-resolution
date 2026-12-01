@@ -1,7 +1,8 @@
 """Everything the case graph talks to, in one object, so tests can swap any piece.
 
 Other owners plug in here without touching the graph: T1 replaces `risk`, T3 replaces the audit
-sink (app/shared/audit.py), C3 replaces the notify sink (app/shared/notify.py).
+sink (app/shared/audit.py), C3 replaces the notify sink (app/shared/notify.py), C5 replaces
+`policies`.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from app.clients.logistics import LogisticsClient
 from app.clients.oms import OmsClient
 from app.clients.payments import PaymentsClient
 from app.clients.wms import WmsClient
+from app.features.c5_policy.service import PolicyService, get_policy_service
 from app.features.d1_eligibility.active import get_active_policy
 from app.features.t1_fraud.routing import RiskScorer, fraud_risk_scorer
 from app.features.d1_eligibility.policy_rules import PolicySet
@@ -37,6 +39,8 @@ class Services:
     booker: PickupBooker
     risk: Optional[RiskScorer] = None
     policy: Callable[[], PolicySet] = get_active_policy
+    # C5: the live policy index the knowledge step quotes from (same set activate swaps into D1).
+    policies: Callable[[], PolicyService] = get_policy_service
     sleep: Callable[[float], None] = time.sleep
     backoff: tuple[float, ...] = DEFAULT_BACKOFF
     extra: dict[str, Any] = field(default_factory=dict)

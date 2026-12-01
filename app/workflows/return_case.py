@@ -1,11 +1,13 @@
 """The LangGraph case graph for one return (ADR-2, ADR-3).
 
-    evaluate -> risk -> route -+-> (not eligible)  END
-                               +-> announce_gate -> human_gate -+-> (rejected) END
-                               |                                +-> resolve
-                               +-> resolve -> logistics -> restock -> END
+    evaluate -> knowledge -> risk -> route -+-> (not eligible)  END
+                                            +-> announce_gate -> human_gate -+-> (rejected) END
+                                            |                                +-> resolve
+                                            +-> resolve -> logistics -> restock -> END
 
 * `evaluate` is D1, pure code. `risk` is T1's score (band is the contract).
+* `knowledge` is C5: it fetches the clause D1 cited from the live policy set and quotes it word
+  for word. If that clause is not in force for the order, the case goes to a person.
 * Routing is plain code. The model never decides eligibility, risk handling or money.
 * `human_gate` is a LangGraph interrupt. The case pauses, checkpointed, until a supervisor resumes
   it through approve or reject. Only that resume path writes an approval onto the case.
@@ -22,6 +24,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, RetryPolicy, interrupt
 
 from app.clients.base import MockApiError
+from app.features.c5_policy.knowledge import apply_basis, policy_basis
 from app.features.d1_eligibility.service import decide_for_case
 from app.features.d2_resolution import messages
 from app.features.d2_resolution.money import (
@@ -50,6 +53,7 @@ class CaseState(TypedDict, total=False):
     elig_code: str
     route: Route
     gate: str  # "approve" or "reject", set by the human gate
+    policy_conflict: bool  # C5 could not find D1's clause in the live policy set
 
 
 # ---- pure routing --------------------------------------------------------------------------
@@ -63,12 +67,16 @@ def decide_route(
     ser_applies: bool,
     resolution_type: str,
     amount: int,
+    policy_conflict: bool = False,
 ) -> Route:
     """Order matters. Risk first, so a high-risk case is never auto-decided, even a refusal.
 
     Checked against returns.csv `expected_route`: 1,793 of 1,800 match. The 7 that differ are store
     credit above the limit, which the plan gates and the labels do not (documented decision).
     """
+    # C5: a decision on a clause the live policy set does not back is never auto-decided.
+    if policy_conflict:
+        return "human_risk"
     # Fail closed (T1-01): only a low or medium band can auto-decide. Missing or unknown bands go to a person.
     if band not in ("low", "medium") or (ser_applies and returns_90d >= RETURNS_90D_HUMAN_THRESHOLD):
         return "human_risk"
@@ -149,6 +157,21 @@ def build_graph(services: Services, checkpointer=None, node_retry_seconds: float
             "returns_90d": int(profile.get("returns_last_90d") or 0),
         }
 
+    def knowledge(state: CaseState) -> dict[str, Any]:
+        case = _load(state)
+        order = s.oms.order(case.order_id)
+        basis = policy_basis(case, order, s.policies())
+        apply_basis(case, basis)
+        if basis.conflict:
+            add_trace(case, Actor.CODE, "Policy conflict",
+                      f"{basis.clause_id} is not in force in policy set {basis.policy_set}: sent to a person")
+        else:
+            add_trace(case, Actor.CODE, "Policy clause", f"{basis.citation} · policy set {basis.policy_set}")
+        audit(case.id, "CODE", "Policy clause", basis.clause_id, citation=basis.citation,
+              policy_set=basis.policy_set, conflict=basis.conflict)
+        s.save(case)
+        return {"case": _dump(case), "policy_conflict": basis.conflict}
+
     def risk(state: CaseState) -> dict[str, Any]:
         case = _load(state)
         order = s.oms.order(case.order_id)
@@ -170,6 +193,7 @@ def build_graph(services: Services, checkpointer=None, node_retry_seconds: float
             ser_applies=s.policy().for_order_date(case.order.placed).ser_applies,
             resolution_type=rtype,
             amount=case.item.price,
+            policy_conflict=state.get("policy_conflict", False),
         )
         if r == "reject":
             case.status = CaseStatus.INELIGIBLE
@@ -192,7 +216,9 @@ def build_graph(services: Services, checkpointer=None, node_retry_seconds: float
         assert case.item
         if state["route"] == "human_risk":
             case.status = CaseStatus.PENDING_RISK
-            add_trace(case, Actor.RULES, "Routing", "High-risk band or repeat returns: never auto-decided, sent to a person")
+            why = ("The policy set does not back the cited clause" if state.get("policy_conflict")
+                   else "High-risk band or repeat returns")
+            add_trace(case, Actor.RULES, "Routing", f"{why}: never auto-decided, sent to a person")
             notify(case.customer_id, case.id, messages.awaiting_review_notification(case.id))
         else:
             case.status = CaseStatus.PENDING_APPROVAL
@@ -265,6 +291,7 @@ def build_graph(services: Services, checkpointer=None, node_retry_seconds: float
 
     g = StateGraph(CaseState)
     g.add_node("evaluate", evaluate)
+    g.add_node("knowledge", knowledge, retry_policy=node_retry)
     g.add_node("risk", risk)
     g.add_node("route", route)
     g.add_node("announce_gate", announce_gate)
@@ -273,7 +300,8 @@ def build_graph(services: Services, checkpointer=None, node_retry_seconds: float
     g.add_node("logistics", logistics, retry_policy=node_retry)
     g.add_node("restock", restock, retry_policy=node_retry)
     g.add_edge(START, "evaluate")
-    g.add_edge("evaluate", "risk")
+    g.add_edge("evaluate", "knowledge")
+    g.add_edge("knowledge", "risk")
     g.add_edge("risk", "route")
     g.add_conditional_edges("route", after_route, ["announce_gate", "resolve", END])
     g.add_edge("announce_gate", "human_gate")
