@@ -14,3 +14,6 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+
+# Eval: full-run per-case dumps are large; metrics.json and report.md are kept as evidence
+eval/results/full_*/results.jsonl
