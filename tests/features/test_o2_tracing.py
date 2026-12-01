@@ -169,13 +169,13 @@ def test_trace_tree_reaches_langsmith_without_secrets(fake_langsmith, mock, pric
     by_id = {r["id"]: r for r in posts}
     names = {r["name"] for r in posts}
     assert {"return-case RET-9001 · start", "return-case RET-9001 · resume-approve"} <= names
-    assert {"evaluate", "risk", "route", "human_gate", "resolve", "restock"} <= names
+    assert {"evaluate", "knowledge", "risk", "route", "human_gate", "resolve", "restock"} <= names
 
     tools = [r for r in posts if r.get("run_type") == "tool"]
     assert any(t["name"] == "Payments POST /payments/refunds" for t in tools)
     for t in tools:
         assert set(t["inputs"]) == {"method", "path"}  # no request bodies
-        assert by_id[t["parent_run_id"]]["name"] in {"evaluate", "risk", "resolve", "restock", "logistics"}
+        assert by_id[t["parent_run_id"]]["name"] in {"evaluate", "knowledge", "risk", "resolve", "restock", "logistics"}
     assert {t["name"] for t in tools} >= {"OMS GET /oms/orders/{id}", "Payments POST /payments/refunds"}
     assert any(t["inputs"]["path"].startswith("/oms/orders/ORD-") for t in tools)  # the real path stays in inputs
 
