@@ -94,3 +94,64 @@ def test_clause_not_in_the_live_policy_set_goes_to_a_person(env, svc):
     assert any(t.title == "Policy conflict" for t in case.trace)
     ev = next(e for e in memory_events("RET-9001") if e["action"] == "Policy clause")
     assert ev["conflict"] is True and ev["detail"] == "OV-NOT-IN-C5" and ev["citation"] is None
+
+
+def _grounded_answer(svc, case, order):
+    """The answer the policy-quote prompt should give for this case, built from the case."""
+    clauses = supplied(svc, order)
+    answer = quote_answer(case)
+    answer["citations"][0]["chunk_id"] = next(c.chunk_id for c in clauses
+                                              if c.clause_id == case.eligibility.clause)
+    return answer, clauses
+
+
+def _marker(c):
+    return f"[{c.doc_id} {c.version} §{c.clause_id}]"
+
+
+@pytest.mark.parametrize("tamper, reason", [
+    # paraphrased quote
+    (lambda a, e, sup, other: a["citations"][0].update(quote=e.text.replace("within", "inside")),
+     "is not verbatim"),
+    # quote pinned to a chunk the model was never given (another policy version)
+    (lambda a, e, sup, other: a["citations"][0].update(chunk_id=other.chunk_id),
+     "was not supplied"),
+    # citation marker for a clause the model was never given
+    (lambda a, e, sup, other: a.update(customer_text=f"\"{e.text}\" {_marker(other)}"),
+     "does not match a supplied clause"),
+    # window wording cited as the defect clause: supplied, but not what was quoted
+    (lambda a, e, sup, other: a.update(customer_text=f"\"{e.text}\" " + _marker(
+        next(c for c in sup if c.clause_id.endswith("-DEF-01")))),
+     "does not quote"),
+], ids=["paraphrase", "unsupplied-chunk", "unsupplied-marker", "wrong-clause-marker"])
+def test_tampered_quote_on_a_real_case_is_blocked(env, svc, cheap_order, tamper, reason):
+    env.add(make_case(cheap_order))
+    case = env.runner.start("RET-9001", "refund")
+    answer, clauses = _grounded_answer(svc, case, cheap_order)
+    assert not check_policy_quote(answer, clauses).blocked  # untampered, it passes
+    assert "within" in case.eligibility.text                # so the paraphrase really changes it
+    ids = {c.chunk_id for c in clauses}
+    other = next(c for c in svc.index.snapshot.chunks
+                 if c.chunk_id not in ids and c.version != clauses[0].version)
+    tamper(answer, case.eligibility, clauses, other)
+    result = check_policy_quote(answer, clauses)
+    assert result.blocked and result.route_to_human and result.safe_text is None
+    assert any(reason in r for r in result.reasons), result.reasons
+
+
+def test_ineligible_case_with_a_conflict_is_not_refused(env, svc):
+    """D1 refuses on a clause C5 does not have: nobody is refused on it; a person decides."""
+    order = _find_order(lambda r: r["category"] == "Electronics" and r["seller_type"] == "first_party")
+    placed = date.fromisoformat(order["order_date"])
+    rogue = Overlay(overlay_id="NOT-IN-C5", categories=frozenset({"Electronics"}),
+                    order_from=placed, order_to=placed, window_days=1, precedence=100,
+                    text="An overlay C5 never activated.")
+    current = get_active_policy()
+    set_active_policy(dataclasses.replace(current, overlays=(*current.overlays, rogue)))
+
+    env.add(make_case(order, days=20))                      # day 20 of a 1-day window
+    case = env.runner.start("RET-9001", "refund")
+    assert case.eligibility.clause == "OV-NOT-IN-C5" and case.eligibility.citation is None
+    assert case.eligibility.result == "no"
+    assert case.status == CaseStatus.PENDING_RISK and case.status != CaseStatus.INELIGIBLE
+    assert env.runner.is_waiting_for_human("RET-9001")

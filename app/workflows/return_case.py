@@ -7,7 +7,8 @@
 
 * `evaluate` is D1, pure code. `risk` is T1's score (band is the contract).
 * `knowledge` is C5: it fetches the clause D1 cited from the live policy set and quotes it word
-  for word. If that clause is not in force for the order, the case goes to a person.
+  for word. If that clause is not in force for the order, the case goes to a person, even when
+  D1 said "not eligible": a refusal must quote a clause the live policy set backs.
 * Routing is plain code. The model never decides eligibility, risk handling or money.
 * `human_gate` is a LangGraph interrupt. The case pauses, checkpointed, until a supervisor resumes
   it through approve or reject. Only that resume path writes an approval onto the case.
@@ -74,7 +75,9 @@ def decide_route(
     Checked against returns.csv `expected_route`: 1,793 of 1,800 match. The 7 that differ are store
     credit above the limit, which the plan gates and the labels do not (documented decision).
     """
-    # C5: a decision on a clause the live policy set does not back is never auto-decided.
+    # C5: a decision on a clause the live policy set does not back is never auto-decided. This
+    # comes before the reject check on purpose: a refusal must quote a clause that is in force, so
+    # an ineligible case with a conflict waits for a person instead of being refused.
     if policy_conflict:
         return "human_risk"
     # Fail closed (T1-01): only a low or medium band can auto-decide. Missing or unknown bands go to a person.

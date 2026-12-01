@@ -5,7 +5,8 @@ customer. Implements the `post_checks` in prompts/policy_quote/v1.yaml plus:
 - malformed or non-JSON output is treated as ungrounded;
 - non-empty customer_text must carry at least one citation;
 - every `[doc_id version §clause_id]` marker in customer_text must name a
-  clause that was actually supplied to the model.
+  clause that was actually supplied to the model, and one the answer quotes
+  (so a window quote cannot be cited as the defect clause).
 
 "Verbatim" means: the quote is a substring of the cited chunk's text after
 collapsing runs of whitespace on both sides. Case and punctuation must match
@@ -76,6 +77,7 @@ def check_policy_quote(output: Union[str, dict],
         return fail("customer_text has no citations")
 
     reasons = []
+    quoted = set()
     for i, cit in enumerate(citations):
         if not isinstance(cit, dict):
             reasons.append(f"citation {i} is not an object")
@@ -88,14 +90,20 @@ def check_policy_quote(output: Union[str, dict],
             reasons.append(f"citation {i}: empty quote")
         elif _norm(quote) not in _norm(chunk.text):
             reasons.append(f"citation {i}: quote is not verbatim from {cid}")
+        else:
+            quoted.add((chunk.doc_id, chunk.version, chunk.clause_id))
 
     markers = _MARKER.findall(text)
     if not markers:
         reasons.append("customer_text has no [doc_id version §clause] marker")
     for doc_id, version, clause in markers:
-        if (doc_id, version, clause.strip()) not in by_marker:
+        key = (doc_id, version, clause.strip())
+        if key not in by_marker:
             reasons.append(f"marker [{doc_id} {version} §{clause}] does not "
                            "match a supplied clause")
+        elif key not in quoted:
+            reasons.append(f"marker [{doc_id} {version} §{clause}] names a "
+                           "clause the answer does not quote")
 
     if reasons:
         return fail(*reasons)
