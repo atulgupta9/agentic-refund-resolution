@@ -129,7 +129,7 @@ def build_graph(services: Services, checkpointer=None, node_retry_seconds: float
             price=int(order["amount_inr"]),
             seller_type=order["seller_type"],
         )
-        case.order = OrderDates(placed=order["order_date"], delivered=order.get("delivery_date"))
+        case.order = OrderDates(placed=order["order_date"], delivered=order.get("delivery_date") or None)
         policy = s.policy()
         decision = decide_for_case(case, order, policy)
         case.eligibility = decision.to_case_eligibility()
