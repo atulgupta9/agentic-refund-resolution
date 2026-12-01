@@ -7,3 +7,4 @@ langgraph==1.2.24
 langgraph-checkpoint-postgres==3.2.1
 psycopg[binary]==3.3.9
 pika==1.5.0
+pypdf==7.1.1
