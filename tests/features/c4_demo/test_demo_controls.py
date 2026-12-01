@@ -1,0 +1,71 @@
+"""C4-01: the timeout toggle makes the next refund call fail on the server; reset clears it."""
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.features.c4_demo.router import MockControlClient, get_mock_control
+from app.features.c5_policy.service import PolicyService, get_policy_service
+from app.main import app
+from tests.features.conftest import KEY, make_case
+
+ELEC = "overlays/sale_overlay_ELEC-30D_EXAMPLE.pdf"
+
+
+@pytest.fixture
+def svc(tmp_path):
+    return PolicyService(runtime_dir=tmp_path / "policies")
+
+
+@pytest.fixture
+def client(env, svc):
+    previous_key = app.state.api_key
+    app.state.api_key = KEY
+    app.dependency_overrides[get_mock_control] = lambda: MockControlClient(base_url=env.mock.url, api_key=KEY)
+    app.dependency_overrides[get_policy_service] = lambda: svc
+    yield TestClient(app, headers={"X-API-Key": KEY})
+    app.dependency_overrides.clear()
+    app.state.api_key = previous_key
+
+
+def test_toggle_arms_and_disarms_the_mock_timeout(client, env):
+    r = client.post("/demo/inject-payment-timeout", json={"armed": True})
+    assert r.status_code == 200 and r.json()["payments_timeout_armed"] is True
+    assert env.mock.state()["payments_timeout_armed"] is True
+    client.post("/demo/inject-payment-timeout", json={"armed": False})
+    assert env.mock.state()["payments_timeout_armed"] is False
+
+
+def test_armed_timeout_makes_the_next_refund_fail_on_the_server(client, env, cheap_order):
+    """The failure is real: D2 sees the timeout, retries with the same key, and refunds once."""
+    client.post("/demo/inject-payment-timeout", json={"armed": True})
+    env.add(make_case(cheap_order))
+    case = env.runner.start("RET-9001", "refund")
+    attempts = [t.title for t in case.trace if t.title.startswith("Payments · refund attempt")]
+    assert len(attempts) >= 2, attempts                   # attempt 1 timed out (504), then a retry
+    assert env.mock.state()["refunds"] == 1               # retried, never duplicated
+    assert env.mock.state()["payments_timeout_armed"] is False  # one-shot
+
+
+def test_reset_clears_transactions_timeout_and_policy(client, env, cheap_order, svc):
+    env.add(make_case(cheap_order))
+    env.runner.start("RET-9001", "refund")
+    svc.ingest(ELEC)
+    svc.activate(["DIWALI-2026-FASHION", "ELEC-30D-EXAMPLE"])
+    client.post("/demo/inject-payment-timeout", json={"armed": True})
+    assert env.mock.state()["refunds"] == 1
+
+    body = client.post("/demo/reset").json()
+    assert body["mock_state"]["refunds"] == 0 and body["mock_state"]["payments_timeout_armed"] is False
+    assert body["policy"]["live_overlays"] == ["DIWALI-2026-FASHION"] and body["policy"]["in_sync_with_d1"]
+
+
+def test_mock_down_is_a_502(client):
+    app.dependency_overrides[get_mock_control] = lambda: MockControlClient(
+        base_url="http://127.0.0.1:9", api_key=KEY,
+        transport=httpx.MockTransport(lambda req: httpx.Response(503, json={"error": "down", "message": "down"})))
+    assert client.post("/demo/reset").status_code == 502
+
+
+def test_demo_controls_need_the_api_key(client):
+    assert TestClient(app).post("/demo/reset").status_code == 401
