@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.features.c4_demo.router import MockControlClient, get_mock_control
-from app.features.c5_policy.service import PolicyService, get_policy_service
+from app.features.c5_policy.service import PolicyService, UnknownOverlay, get_policy_service
 from app.main import app
 from tests.features.conftest import KEY, make_case
 
@@ -65,6 +65,25 @@ def test_mock_down_is_a_502(client):
         base_url="http://127.0.0.1:9", api_key=KEY,
         transport=httpx.MockTransport(lambda req: httpx.Response(503, json={"error": "down", "message": "down"})))
     assert client.post("/demo/reset").status_code == 502
+
+
+def test_policy_failure_on_reset_is_reported_separately(client, env, cheap_order, svc, monkeypatch):
+    """The mock part of reset still happens; the reply says the policy part did not."""
+    env.add(make_case(cheap_order))
+    env.runner.start("RET-9001", "refund")
+    before = svc.active()["snapshot_id"]
+
+    def fail(ids):
+        raise UnknownOverlay(list(ids))
+    monkeypatch.setattr(svc, "activate", fail)
+
+    r = client.post("/demo/reset")
+    assert r.status_code == 500
+    body = r.json()
+    assert body["error"] == "policy_reset_failed"
+    assert body["mock_state"]["refunds"] == 0 and env.mock.state()["refunds"] == 0
+    assert "DIWALI-2026-FASHION" in body["policy"]["errors"][0]
+    assert body["policy"]["active"]["snapshot_id"] == before
 
 
 def test_demo_controls_need_the_api_key(client):

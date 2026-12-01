@@ -13,10 +13,17 @@ from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.clients.base import MockApiError, MockClient
-from app.features.c5_policy.service import STARTUP_OVERLAYS, PolicyService, get_policy_service
+from app.features.c5_policy.service import (
+    STARTUP_OVERLAYS,
+    PolicyRejected,
+    PolicyService,
+    UnknownOverlay,
+    get_policy_service,
+)
 
 router = APIRouter(tags=["c4-demo"])
 
@@ -56,12 +63,25 @@ def inject_payment_timeout(req: TimeoutRequest, ctl: MockControlClient = Depends
 def reset(
     ctl: MockControlClient = Depends(get_mock_control),
     svc: PolicyService = Depends(get_policy_service),
-) -> dict:
-    """Clear mock transactions and disarm the timeout; restore the startup policy set."""
+):
+    """Clear mock transactions and disarm the timeout; restore the startup policy set.
+
+    The mock is reset first. If the policy part then fails, the reply is a 500 that says the mock
+    was reset and why the policy was not, and C5 and D1 keep the set they had.
+    """
     try:
         ctl.payments_timeout(False)
         state = ctl.reset()
     except MockApiError as e:
         raise _mock_error(e)
-    policy = svc.activate(list(STARTUP_OVERLAYS))
+    try:
+        policy = svc.activate(list(STARTUP_OVERLAYS))
+    except (PolicyRejected, UnknownOverlay) as e:
+        errors = getattr(e, "errors", None) or [str(e)]
+        return JSONResponse(status_code=500, content={
+            "error": "policy_reset_failed",
+            "message": "mock reset, but the startup policy set could not be restored",
+            "mock_state": state,
+            "policy": {"errors": errors, "active": svc.active()},
+        })
     return {"mock_state": state, "policy": policy}
