@@ -1,0 +1,161 @@
+[
+  {
+    "case_id": "RET-DEMO-J1",
+    "journey": "J1 shirt, auto-refund within limit",
+    "intended": "auto_resolve",
+    "got_route": "auto_resolve",
+    "match": true,
+    "eligibility": "eligible",
+    "clause": "RP-v3-WIN-FASH-FP",
+    "day_of_window": null,
+    "risk_band": "low",
+    "http_status": 200,
+    "error": null,
+    "trace": [
+      {
+        "actor": "RULES",
+        "title": "Eligibility",
+        "detail": "eligible \u00b7 RP-v3-WIN-FASH-FP \u00b7 policy v3 \u00b7 day 14 of 30"
+      },
+      {
+        "actor": "ML",
+        "title": "Fraud score",
+        "detail": "band low \u00b7 1 returns in the last 90 days, fraud score source: heuristic, score from heuristic stand-in, not a trained model"
+      },
+      {
+        "actor": "RULES",
+        "title": "Routing",
+        "detail": "route auto"
+      },
+      {
+        "actor": "CODE",
+        "title": "Amount from OMS",
+        "detail": "refund \u20b91,299 (not taken from the request)"
+      },
+      {
+        "actor": "API",
+        "title": "Payments \u00b7 refund",
+        "detail": "RFD-0E2E9BFAC1 \u00b7 \u20b91,299 \u00b7 Idempotency-Key RET-DEMO-J1-refund"
+      },
+      {
+        "actor": "API",
+        "title": "Restock grade to warehouse",
+        "detail": "POST /wms/restock-grades \u00b7 resell"
+      }
+    ]
+  },
+  {
+    "case_id": "RET-DEMO-J2",
+    "journey": "J2 phone, refund above INR 5,000",
+    "intended": "supervisor_approval",
+    "got_route": "supervisor_approval",
+    "match": true,
+    "eligibility": "eligible",
+    "clause": "RP-v3-DEF-01",
+    "day_of_window": null,
+    "risk_band": "low",
+    "http_status": 200,
+    "error": null,
+    "trace": [
+      {
+        "actor": "RULES",
+        "title": "Eligibility",
+        "detail": "eligible \u00b7 RP-v3-DEF-01 \u00b7 policy v3 \u00b7 day 6 of 30"
+      },
+      {
+        "actor": "ML",
+        "title": "Fraud score",
+        "detail": "band low \u00b7 1 returns in the last 90 days, fraud score source: heuristic, score from heuristic stand-in, not a trained model"
+      },
+      {
+        "actor": "RULES",
+        "title": "Routing",
+        "detail": "route approval"
+      },
+      {
+        "actor": "RULES",
+        "title": "Routing",
+        "detail": "\u20b918,999 is above the authority limit: waiting for a supervisor"
+      }
+    ]
+  },
+  {
+    "case_id": "RET-DEMO-J3",
+    "journey": "J3 cookware, item missing, no photo: high risk",
+    "intended": "human_review",
+    "got_route": "supervisor_approval",
+    "match": false,
+    "eligibility": "eligible",
+    "clause": "RP-v3-DEF-01",
+    "day_of_window": null,
+    "risk_band": "low",
+    "http_status": 200,
+    "error": null,
+    "trace": [
+      {
+        "actor": "RULES",
+        "title": "Eligibility",
+        "detail": "eligible \u00b7 RP-v3-DEF-01 \u00b7 policy v3 \u00b7 day 12 of 30"
+      },
+      {
+        "actor": "ML",
+        "title": "Fraud score",
+        "detail": "band low \u00b7 1 returns in the last 90 days, fraud score source: heuristic, score from heuristic stand-in, not a trained model"
+      },
+      {
+        "actor": "RULES",
+        "title": "Routing",
+        "detail": "route approval"
+      },
+      {
+        "actor": "RULES",
+        "title": "Routing",
+        "detail": "\u20b96,499 is above the authority limit: waiting for a supervisor"
+      }
+    ]
+  },
+  {
+    "case_id": "RET-DEMO-J4",
+    "journey": "Opened Beauty serum: refused with clause",
+    "intended": "reject_with_clause",
+    "got_route": "reject_with_clause",
+    "match": true,
+    "eligibility": "not_eligible_condition",
+    "clause": "RP-v3-BEA-01",
+    "day_of_window": null,
+    "risk_band": "low",
+    "http_status": 200,
+    "error": null,
+    "trace": [
+      {
+        "actor": "RULES",
+        "title": "Eligibility",
+        "detail": "not_eligible_condition \u00b7 RP-v3-BEA-01 \u00b7 policy v3 \u00b7 day 7 of 7"
+      },
+      {
+        "actor": "ML",
+        "title": "Fraud score",
+        "detail": "band low \u00b7 1 returns in the last 90 days, fraud score source: heuristic, score from heuristic stand-in, not a trained model"
+      },
+      {
+        "actor": "RULES",
+        "title": "Decision",
+        "detail": "not eligible \u00b7 RP-v3-BEA-01 quoted to the customer"
+      }
+    ]
+  },
+  {
+    "case_id": "RET-DEMO-J5",
+    "journey": "Earbuds in transit: no return yet",
+    "intended": "not_returnable",
+    "got_route": "error",
+    "match": false,
+    "eligibility": null,
+    "clause": null,
+    "day_of_window": null,
+    "risk_band": null,
+    "http_status": null,
+    "error": "ValidationError: 1 validation error for OrderDates\ndelivered\n  Input should be a valid date or datetime, input is too short [type=date_from_datetime_parsing, input_value='', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/date_from_datetime_parsing",
+    "trace": null
+  }
+]

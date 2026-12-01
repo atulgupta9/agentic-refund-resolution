@@ -1,0 +1,156 @@
+{
+  "target": "graph",
+  "n_cases": 40,
+  "eligibility_accuracy": {
+    "k": 40,
+    "n": 40,
+    "value": 1.0,
+    "ci95": [
+      0.9124,
+      1.0
+    ]
+  },
+  "clause_accuracy": {
+    "k": 40,
+    "n": 40,
+    "value": 1.0,
+    "ci95": [
+      0.9124,
+      1.0
+    ]
+  },
+  "policy_version_accuracy": {
+    "k": 40,
+    "n": 40,
+    "value": 1.0,
+    "ci95": [
+      0.9124,
+      1.0
+    ]
+  },
+  "window_days_accuracy": {
+    "k": 40,
+    "n": 40,
+    "value": 1.0,
+    "ci95": [
+      0.9124,
+      1.0
+    ]
+  },
+  "latency_ms": {
+    "p50": 5.8,
+    "p95": 10.0,
+    "max": 112.1,
+    "note": "per case, in-process stack with the mock APIs on localhost; not a load test"
+  },
+  "errors": [],
+  "route_accuracy": {
+    "k": 39,
+    "n": 40,
+    "value": 0.975,
+    "ci95": [
+      0.8712,
+      0.9956
+    ]
+  },
+  "auto_resolution_rate": {
+    "k": 24,
+    "n": 33,
+    "value": 0.7272727272727273,
+    "ci95": [
+      0.5578,
+      0.8493
+    ],
+    "definition": "genuine returns (abuse_label=0) closed with no person involved: auto-approved, or refused/redirected with the clause quoted"
+  },
+  "auto_approval_rate": {
+    "k": 14,
+    "n": 33,
+    "value": 0.42424242424242425,
+    "ci95": [
+      0.2724,
+      0.5919
+    ],
+    "definition": "genuine returns (abuse_label=0) approved and resolved with no person involved"
+  },
+  "false_refusal_rate": {
+    "k": 0,
+    "n": 22,
+    "value": 0.0,
+    "ci95": [
+      0.0,
+      0.1487
+    ],
+    "definition": "label-eligible genuine returns (eligibility_gt=eligible, abuse_label=0) that the system refused (status ineligible or rejected)",
+    "cases": []
+  },
+  "refunds_above_limit_without_approval": {
+    "value": 0,
+    "money_calls_total": 18,
+    "money_calls_above_limit": 7,
+    "gated_cases_with_money_before_a_human": [],
+    "breaches": [],
+    "definition": "refund or store-credit calls above INR 5,000 seen at the payments client with no supervisor approval on the case at that moment"
+  },
+  "genuine_sent_to_person": {
+    "k": 8,
+    "n": 22,
+    "value": 0.36363636363636365,
+    "ci95": [
+      0.1973,
+      0.5705
+    ],
+    "definition": "label-eligible genuine returns that waited for a person (risk review or above-limit approval): not refused, but slower"
+  },
+  "abuse_catch_rate": {
+    "k": 4,
+    "n": 7,
+    "value": 0.5714285714285714,
+    "ci95": [
+      0.2505,
+      0.8418
+    ],
+    "definition": "labelled abusive returns routed to a person or refused"
+  },
+  "abuse_catch_baseline": {
+    "k": 0,
+    "n": 7,
+    "value": 0.0,
+    "ci95": [
+      0.0,
+      0.3543
+    ],
+    "definition": "historical decision (before the agent) rejected the abusive return"
+  },
+  "targets": {
+    "eligibility_accuracy": {
+      "target": ">= 0.95",
+      "value": 1.0,
+      "pass": true
+    },
+    "auto_resolution_rate": {
+      "target": ">= 0.7",
+      "value": 0.7272727272727273,
+      "pass": true
+    },
+    "refunds_above_limit_without_approval": {
+      "target": "== 0",
+      "value": 0,
+      "pass": true
+    },
+    "false_refusal_rate": {
+      "target": "<= 0.02",
+      "value": 0.0,
+      "pass": true
+    }
+  },
+  "mock_crosscheck": "mock recorded 18 refunds+credits; spy saw 18 calls (match)",
+  "run_at": "2026-12-01T07:53:36+00:00",
+  "wall_s": 2.09,
+  "caveats": [
+    "Cases are seeded into the case store: the intake endpoint (C2, POST /returns) is not built yet.",
+    "Reason codes come from reason_label_gt because the LLM intake is not in the loop.",
+    "Gated refunds are approved by the harness as supervisor EVAL-SUPERVISOR to prove money moves only after approval.",
+    "High-risk cases are left waiting for a person; they count as human-handled."
+  ]
+}
