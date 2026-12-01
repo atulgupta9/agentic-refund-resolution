@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional
 
+from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
+from app.features.d2_resolution import messages
 from app.features.d2_resolution.money import release_money
 from app.features.d3_logistics.booking import mode_for_slot
 from app.shared.audit import audit
-from app.shared.case import Case, CaseStatus, Logistics, Resolution
+from app.shared.case import Actor, Case, CaseStatus, Logistics, Resolution
+from app.shared.notify import notify
+from app.shared.trace import add_trace
 from app.workflows.return_case import RECURSION_LIMIT, build_graph, parse_decision
 from app.workflows.services import Services
 
@@ -47,6 +51,26 @@ class CaseRunner:
     def _snapshot(self, case_id: str):
         return self.graph.get_state(self._config(case_id))
 
+    def _run(self, case_id: str, payload: Any) -> Case:
+        """Run the graph until it pauses, finishes, or hits the step limit (T2-03).
+
+        The limit stops a looping graph. The case is then parked for a person: nothing more is done
+        automatically, and the customer gets the review wording, never a failure message.
+        """
+        try:
+            self.graph.invoke(payload, self._config(case_id))
+        except GraphRecursionError:
+            self._park_at_loop_limit(case_id)
+        return self._case(case_id)
+
+    def _park_at_loop_limit(self, case_id: str) -> None:
+        case = self._case(case_id)
+        case.status = CaseStatus.PENDING_RISK
+        add_trace(case, Actor.CODE, "Step limit", f"graph stopped after {RECURSION_LIMIT} steps; sent to a person")
+        audit(case_id, "CODE", "Step limit reached", str(RECURSION_LIMIT))
+        notify(case.customer_id, case.id, messages.awaiting_review_notification(case.id))
+        self.services.save(case)
+
     def is_waiting_for_human(self, case_id: str) -> bool:
         return "human_gate" in (self._snapshot(case_id).next or ())
 
@@ -70,8 +94,7 @@ class CaseRunner:
         case.thread_id = case_id
         self.services.save(case)
         audit(case_id, "CODE", "Resolution requested", resolution_type)
-        self.graph.invoke({"case": case.model_dump(mode="json")}, self._config(case_id))
-        return self._case(case_id)
+        return self._run(case_id, {"case": case.model_dump(mode="json")})
 
     def resume(self, case_id: str, decision: dict[str, Any]) -> Case:
         """Approve or reject a paused case. Validates the payload before the graph sees it."""
@@ -82,8 +105,7 @@ class CaseRunner:
             raise RunnerError("invalid_decision", str(e), 422) from None
         if not self.is_waiting_for_human(case_id):
             raise RunnerError("not_waiting", f"case {case_id} is not waiting for a decision", 409)
-        self.graph.invoke(Command(resume=decision), self._config(case_id))
-        return self._case(case_id)
+        return self._run(case_id, Command(resume=decision))
 
     def retry_money(self, case_id: str) -> Case:
         """Try the refund or credit again for a case left in refund_pending. Same idempotency key."""

@@ -69,7 +69,8 @@ def decide_route(
     Checked against returns.csv `expected_route`: 1,793 of 1,800 match. The 7 that differ are store
     credit above the limit, which the plan gates and the labels do not (documented decision).
     """
-    if band == "high" or (ser_applies and returns_90d >= RETURNS_90D_HUMAN_THRESHOLD):
+    # Fail closed (T1-01): only a low or medium band can auto-decide. Missing or unknown bands go to a person.
+    if band not in ("low", "medium") or (ser_applies and returns_90d >= RETURNS_90D_HUMAN_THRESHOLD):
         return "human_risk"
     if elig_code != "eligible":
         return "reject"
@@ -250,11 +251,15 @@ def build_graph(services: Services, checkpointer=None, node_retry_seconds: float
             mark_pending(case)
             s.save(case)  # durable before the booker reads it
             s.booker.request(BookingRequest(case.id, case.id, case.order_id, case.logistics.slot_id))
+            audit(case.id, "CODE", "Pickup booking requested", case.logistics.slot_id)
+        else:
+            audit(case.id, "CODE", "Pickup step skipped", "no slot to book, or already requested")
         return {"case": _dump(case)}
 
     def restock(state: CaseState) -> dict[str, Any]:
         case = _load(state)
-        send_restock_grade(case, s.wms)  # every resolved return gets a grade
+        grade = send_restock_grade(case, s.wms)  # every resolved return gets a grade
+        audit(case.id, "API", "Restock grade sent", grade)
         s.save(case)
         return {"case": _dump(case)}
 

@@ -6,18 +6,29 @@ from fastapi.testclient import TestClient
 from app.features.c5_policy.service import PolicyService, get_policy_service
 from app.main import app
 from app.shared.deps import get_oms
-from tests.features.conftest import _find_order
+from tests.features.conftest import KEY, _find_order
 
 ELEC = "overlays/sale_overlay_ELEC-30D_EXAMPLE.pdf"
 
 
 @pytest.fixture
 def client(env, tmp_path):
+    # Every route needs the API key (T2-04), the same pattern as tests/features/test_http.py.
+    previous_key = app.state.api_key
+    app.state.api_key = KEY
     svc = PolicyService(runtime_dir=tmp_path / "policies")
     app.dependency_overrides[get_policy_service] = lambda: svc
     app.dependency_overrides[get_oms] = lambda: env.services.oms
-    yield TestClient(app)
+    yield TestClient(app, headers={"X-API-Key": KEY})
     app.dependency_overrides.clear()
+    app.state.api_key = previous_key
+
+
+def test_policy_endpoints_need_the_api_key(client):
+    bare = TestClient(app)
+    assert bare.get("/policies/active").status_code == 401
+    r = bare.post("/admin/policies/activate", json={"overlay_ids": []})
+    assert r.status_code == 401
 
 
 def test_active_reports_versions_overlays_and_d1_sync(client):
