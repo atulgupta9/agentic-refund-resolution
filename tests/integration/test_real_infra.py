@@ -20,6 +20,9 @@ from app.features.d3_logistics.booking import BookingRequest, process_booking
 from app.shared.case import Case, CaseStatus
 from tests.features.conftest import build_env, make_case
 
+# Fixtures live in tests/features/conftest.py. Importing them here makes them visible to this package.
+from tests.features.conftest import cheap_order, mock, pricey_order  # noqa: F401
+
 DATABASE_URL = os.environ.get("DATABASE_URL")
 RABBITMQ_URL = os.environ.get("RABBITMQ_URL")
 needs_pg = pytest.mark.skipif(not DATABASE_URL, reason="set DATABASE_URL to a PostgreSQL database")

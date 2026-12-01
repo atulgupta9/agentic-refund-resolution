@@ -1,22 +1,104 @@
 """CartNova returns and refund service.
 
-S-01 skeleton: FastAPI app with a liveness route. Feature routers are added by
-their owners under app/features/ (plan §5.1). API-key middleware is T2's task.
+build_app() makes the app. The module-level `app` is what uvicorn serves (app.main:app).
+
+T2-04: every route needs the X-API-Key header except /health. The check runs before routing, so an
+unknown path without a key gets 401, not 404. If the key is unset or empty, every keyed route is
+refused (fail closed). Log redaction is installed here, so every log record is redacted.
+
+T3-01: when a Postgres audit store is given, the graph's audit events are written to it during the
+app's lifespan (uvicorn runs it; plain TestClient use does not), and GET /audit reads it.
 """
 
+from __future__ import annotations
+
+import hmac
+import os
+from contextlib import asynccontextmanager
+from typing import Optional
+
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.features.d1_eligibility.router import router as d1_router
 from app.features.d2_resolution.router import router as d2_router
 from app.features.d3_logistics.router import router as d3_router
+from app.features.t3_audit.api import router as audit_router
+from app.features.t3_audit.sink import store_sink
+from app.features.t3_audit.store import AuditStore
+from app.shared.audit import reset_audit_sink, set_audit_sink
+from app.shared.redaction import install_log_redaction
 
-app = FastAPI(title="CartNova Returns & Refund Agent", version="0.1.0")
-app.include_router(d1_router)
-app.include_router(d2_router)
-app.include_router(d3_router)
+# Paths that need no key. Liveness only, with no secrets (S-01).
+OPEN_PATHS = frozenset({"/health"})
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    # Liveness only. Deliberately carries no dependency checks and no secrets.
-    return {"status": "ok"}
+class ApiKeyMiddleware:
+    """Pure ASGI middleware: checks X-API-Key before routing. Reads the key from app.state each time."""
+
+    def __init__(self, app: ASGIApp, state) -> None:
+        self.app = app
+        self._state = state
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["path"] in OPEN_PATHS:
+            await self.app(scope, receive, send)
+            return
+
+        expected = getattr(self._state, "api_key", None)
+        provided = ""
+        for name, value in scope["headers"]:
+            if name == b"x-api-key":
+                provided = value.decode("latin-1")
+                break
+
+        # Fail closed: no configured key means nothing keyed is reachable. The key is never echoed.
+        if not expected or not provided or not hmac.compare_digest(provided.encode(), expected.encode()):
+            response = JSONResponse(
+                status_code=401,
+                content={"error": "unauthorized", "message": "A valid X-API-Key header is required"},
+            )
+            await response(scope, receive, send)
+            return
+
+        await self.app(scope, receive, send)
+
+
+def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None) -> FastAPI:
+    install_log_redaction()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if audit_store is not None:
+            set_audit_sink(store_sink(audit_store))
+        try:
+            yield
+        finally:
+            if audit_store is not None:
+                reset_audit_sink()
+
+    app = FastAPI(title="CartNova Returns & Refund Agent", version="0.1.0", lifespan=lifespan)
+    app.state.api_key = api_key
+    app.state.audit_store = audit_store
+    app.add_middleware(ApiKeyMiddleware, state=app.state)
+
+    app.include_router(d1_router)
+    app.include_router(d2_router)
+    app.include_router(d3_router)
+    app.include_router(audit_router)
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        # Liveness only. Deliberately carries no dependency checks and no secrets.
+        return {"status": "ok"}
+
+    return app
+
+
+def _audit_store_from_env() -> Optional[AuditStore]:
+    url = os.environ.get("DATABASE_URL")
+    return AuditStore(url) if url else None
+
+
+app = build_app(os.environ.get("APP_API_KEY"), audit_store=_audit_store_from_env())

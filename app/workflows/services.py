@@ -18,33 +18,12 @@ from app.clients.oms import OmsClient
 from app.clients.payments import PaymentsClient
 from app.clients.wms import WmsClient
 from app.features.d1_eligibility.active import get_active_policy
+from app.features.t1_fraud.routing import RiskScorer, fraud_risk_scorer
 from app.features.d1_eligibility.policy_rules import PolicySet
 from app.features.d2_resolution.money import DEFAULT_BACKOFF
 from app.features.d3_logistics.booking import InlineBooker, PickupBooker, merge_stored_logistics
-from app.shared.case import Case, Risk
+from app.shared.case import Case
 from app.shared.case_store import CaseStore
-
-# (case, oms_order, returns_in_last_90_days) -> Risk. T1 owns the real one.
-RiskScorer = Callable[[Case, dict[str, Any], int], Risk]
-
-
-def default_risk_scorer(fraud: FraudClient) -> RiskScorer:
-    """Stand-in until T1 lands: asks the fraud endpoint and keeps the band, which is the contract."""
-
-    def score(case: Case, order: dict[str, Any], returns_90d: int) -> Risk:
-        fs = fraud.score(
-            case.id,
-            amount_inr=int(order["amount_inr"]),
-            returns_90d=returns_90d,
-            declared_condition=case.condition,
-            reason=case.reason,
-            photo_count=len(case.photos),
-        )
-        signals = [f"{returns_90d} returns in the last 90 days", f"fraud score source: {fs.source}"]
-        return Risk(band=fs.band, score=fs.score, signals=signals)
-
-    return score
-
 
 @dataclass
 class Services:
@@ -64,7 +43,7 @@ class Services:
 
     def __post_init__(self) -> None:
         if self.risk is None:
-            self.risk = default_risk_scorer(self.fraud)
+            self.risk = fraud_risk_scorer(self.fraud)
 
     def save(self, case: Case) -> None:
         """Save the graph's copy of the case without losing what the booking thread wrote."""

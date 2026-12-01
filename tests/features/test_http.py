@@ -7,16 +7,21 @@ from app.main import app
 from app.shared.case_store import get_case_store
 from app.shared.deps import get_oms
 from app.workflows.wiring import get_runner
-from tests.features.conftest import make_case
+from tests.features.conftest import KEY, make_case
 
 
 @pytest.fixture
 def client(env):
+    # Every route needs the API key (T2-04). The test app gets the test key, and the previous value
+    # is put back afterwards.
+    previous_key = app.state.api_key
+    app.state.api_key = KEY
     app.dependency_overrides[get_runner] = lambda: env.runner
     app.dependency_overrides[get_case_store] = lambda: env.store
     app.dependency_overrides[get_oms] = lambda: env.services.oms
-    yield TestClient(app)
+    yield TestClient(app, headers={"X-API-Key": KEY})
     app.dependency_overrides.clear()
+    app.state.api_key = previous_key
 
 
 # ---- D1 ---------------------------------------------------------------------------------------

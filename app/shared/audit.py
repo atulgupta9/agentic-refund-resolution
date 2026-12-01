@@ -28,6 +28,11 @@ def set_audit_sink(sink: AuditSink) -> None:
     _sink = sink
 
 
+def reset_audit_sink() -> None:
+    """Back to the in-memory sink. The app calls this when it shuts down."""
+    set_audit_sink(_memory_sink)
+
+
 def audit(case_id: str, actor: str, action: str, detail: str = "", **fields) -> None:
     """Record one step. Never put secrets or payment tokens in detail or fields."""
     _sink({"case_id": case_id, "actor": actor, "action": action, "detail": detail, **fields})
