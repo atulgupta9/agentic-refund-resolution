@@ -20,6 +20,7 @@ import os
 import threading
 import time
 import uuid
+from collections import OrderedDict, deque
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Iterator, Optional
@@ -28,7 +29,9 @@ PROJECT_DEFAULT = "cartnova-returns-g2"
 APP_VERSION = "0.1.0"
 
 _lock = threading.Lock()
-_runs: dict[str, list[dict[str, Any]]] = {}  # case_id -> root runs, oldest first
+MAX_CASES = 1000  # most recent cases kept in memory; the oldest are dropped first
+MAX_RUNS_PER_CASE = 50  # a case has a handful of graph invocations; a cap keeps a loop from growing memory
+_runs: "OrderedDict[str, deque[dict[str, Any]]]" = OrderedDict()  # case_id -> root runs, oldest first
 
 
 def tracing_enabled() -> bool:
@@ -52,7 +55,6 @@ def case_run_config(case_id: str, stage: str) -> dict[str, Any]:
     Merge it into the config passed to graph.invoke(). Without tracing it still records the run id
     locally, so the console and the eval can show which invocation is which.
     """
-    disable_if_no_key()
     run_id = uuid.uuid4()
     record = {
         "stage": stage,
@@ -62,7 +64,14 @@ def case_run_config(case_id: str, stage: str) -> dict[str, Any]:
         "project": project_name(),
     }
     with _lock:
-        _runs.setdefault(case_id, []).append(record)
+        runs = _runs.get(case_id)
+        if runs is None:
+            runs = _runs[case_id] = deque(maxlen=MAX_RUNS_PER_CASE)
+            while len(_runs) > MAX_CASES:
+                _runs.popitem(last=False)
+        else:
+            _runs.move_to_end(case_id)
+        runs.append(record)
     return {
         "run_id": run_id,
         "run_name": f"return-case {case_id} · {stage}",
@@ -73,7 +82,7 @@ def case_run_config(case_id: str, stage: str) -> dict[str, Any]:
 
 def runs_for_case(case_id: str) -> list[dict[str, Any]]:
     with _lock:
-        return [dict(r) for r in _runs.get(case_id, [])]
+        return [dict(r) for r in _runs.get(case_id, ())]
 
 
 def clear_runs() -> None:

@@ -1,6 +1,6 @@
 # Eval run: eval40 · target `rules`
 
-Run at 2026-12-01T07:29:15+00:00 · 40 cases · wall time 0.2 s
+Run at 2026-12-01T09:49:30+00:00 · 40 cases · wall time 0.1 s
 
 ## Targets
 
@@ -16,7 +16,7 @@ Run at 2026-12-01T07:29:15+00:00 · 40 cases · wall time 0.2 s
 - Clause accuracy: 100.0% (40/40; 95% CI 91.2%–100.0%)
 - Policy version chosen by order date: 100.0% (40/40; 95% CI 91.2%–100.0%)
 - Window days: 100.0% (40/40; 95% CI 91.2%–100.0%)
-- Latency per case: p50 0.003 ms, p95 0.006 ms, max 0.019 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
+- Latency per case: p50 0.007 ms, p95 0.02 ms, max 0.064 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
 
 ## Mismatches
 
