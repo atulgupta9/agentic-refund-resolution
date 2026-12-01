@@ -9,6 +9,7 @@ from langgraph.types import Command
 
 from app.features.d2_resolution import messages
 from app.features.d2_resolution.money import release_money
+from app.features.o2_observability.tracing import case_run_config
 from app.features.d3_logistics.booking import mode_for_slot
 from app.shared.audit import audit
 from app.shared.case import Actor, Case, CaseStatus, Logistics, Resolution
@@ -51,14 +52,15 @@ class CaseRunner:
     def _snapshot(self, case_id: str):
         return self.graph.get_state(self._config(case_id))
 
-    def _run(self, case_id: str, payload: Any) -> Case:
+    def _run(self, case_id: str, payload: Any, stage: str) -> Case:
         """Run the graph until it pauses, finishes, or hits the step limit (T2-03).
 
         The limit stops a looping graph. The case is then parked for a person: nothing more is done
         automatically, and the customer gets the review wording, never a failure message.
         """
         try:
-            self.graph.invoke(payload, self._config(case_id))
+            # O2: a named LangSmith root run per invocation (no-op without a LangSmith key).
+            self.graph.invoke(payload, {**self._config(case_id), **case_run_config(case_id, stage)})
         except GraphRecursionError:
             self._park_at_loop_limit(case_id)
         return self._case(case_id)
@@ -94,7 +96,7 @@ class CaseRunner:
         case.thread_id = case_id
         self.services.save(case)
         audit(case_id, "CODE", "Resolution requested", resolution_type)
-        return self._run(case_id, {"case": case.model_dump(mode="json")})
+        return self._run(case_id, {"case": case.model_dump(mode="json")}, "start")
 
     def resume(self, case_id: str, decision: dict[str, Any]) -> Case:
         """Approve or reject a paused case. Validates the payload before the graph sees it."""
@@ -105,7 +107,7 @@ class CaseRunner:
             raise RunnerError("invalid_decision", str(e), 422) from None
         if not self.is_waiting_for_human(case_id):
             raise RunnerError("not_waiting", f"case {case_id} is not waiting for a decision", 409)
-        return self._run(case_id, Command(resume=decision))
+        return self._run(case_id, Command(resume=decision), f"resume-{decision.get('decision')}")
 
     def retry_money(self, case_id: str) -> Case:
         """Try the refund or credit again for a case left in refund_pending. Same idempotency key."""

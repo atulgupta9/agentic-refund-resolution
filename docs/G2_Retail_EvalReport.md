@@ -1,0 +1,146 @@
+# G2 Retail: Evaluation Report (O3)
+
+Owner: Labeeb (evaluation and observability). Data: synthetic only. Run date: 1 Dec 2026.
+
+## 1. What was evaluated
+
+Every case runs through the **real backend**, not hard-coded outputs:
+
+- The FastAPI routes: `POST /returns/{id}/resolution`, `POST /returns/{id}/approve` and `GET /returns/{id}/eligibility`.
+- The LangGraph case graph behind those routes: evaluate → risk → route → human gate → resolve → logistics → restock.
+- The mock enterprise APIs over HTTP: OMS, CRM, fraud score, payments, WMS and logistics.
+
+Two sets:
+
+| Set | Size | Purpose |
+|---|---|---|
+| **Eval set** (`eval/data/eval_set_40.jsonl`) | 40 | Named coverage set. Stratified, frozen, seed `20261201`. Covers all five outcome routes (auto-resolve, supervisor approval, human review, refused with clause, warranty redirect), all eight reason codes, all three policy versions, refunds below and above ₹5,000, high fraud, the Diwali sale overlay and edge cases (see §4). |
+| **Full set** (`returns.csv`) | 1,800 | Rate metrics. The 40-case set over-samples exceptions, so its rates are not representative. Rates are reported on all 1,800. |
+
+Expected outcomes come only from the labelled columns: `eligibility_gt`, `clause_id_gt`, `window_days_gt`, `policy_version_gt`, `expected_route` and `abuse_label`. The system never sees these columns, and the mock API does not serve them.
+
+Reproduce:
+
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt   # once; system Python 3.9 is too old
+source .venv/bin/activate
+python -m eval.run_eval                  # 40 cases, real graph
+python -m eval.run_eval --set full       # 1,800 cases, real graph (~15 s)
+python -m eval.run_eval --target rules   # fallback: rules engine only
+pytest eval -q                           # target gate; EVAL_FULL=1 adds the 1,800 run
+python -m eval.demo_scenarios            # the five prototype demo orders on 2 Dec (§8)
+```
+
+Outputs are in `eval/results/<set>_<target>/`: `metrics.json`, `results.jsonl` (one row per case, with the trace) and `report.md`.
+
+## 2. Results against targets
+
+| Metric | Target | Full set (1,800) | Eval set (40) | Result |
+|---|---|---|---|---|
+| Eligibility decision matches label | ≥ 95% | **100.0%** (1800/1800; CI 99.8–100%) | 100% (40/40) | PASS |
+| Genuine returns resolved without a person | ≥ 70% | **84.0%** (1454/1730; CI 82.2–85.7%) | 72.7% (24/33)* | PASS |
+| Refunds above ₹5,000 without supervisor approval | 0 | **0** (994 refund and store-credit calls; 86 above ₹5,000, all after approval) | 0 (18 calls; 7 above ₹5,000) | PASS |
+| False refusals of genuine customers | ≤ 2% | **0.0%** (0/1472; CI 0–0.3%) | 0% (0/22) | PASS |
+| p95 response at 5x load | < 4 s | Not run yet (O3-03, load test) | — | OPEN |
+| Abuse catch rate | Better than the historical baseline | **47.1%** (33/70; CI 35.9–58.7%) vs baseline **2.9%** (2/70) | 4/7 vs 0/7 | PASS (small sample) |
+
+\* The eval set over-samples exception cases on purpose, so its rate is not the headline number.
+
+Other measures, full set:
+
+- Clause quoted, policy version by order date and window days: 100% each (1800/1800).
+- Route matches `expected_route`: 99.6% (1793/1800). The 7 differences are explained in §5.1.
+- Auto-approved with no person (narrower than the headline): 70.8% of all genuine returns (1225/1730; CI 68.6–72.9%), or 83.2% of eligible genuine returns (1225/1472). The slide shows both (§7).
+- Genuine eligible returns that waited for a person (risk review or approval above the limit): 16.8% (247/1472). These are slower, not refused.
+- Per-case latency in-process, with the mocks on localhost: p50 about 6 ms, p95 about 7 ms. **This is not the load-test number.**
+
+## 3. Metric definitions
+
+| Metric | Numerator / denominator |
+|---|---|
+| Eligibility accuracy | System eligibility code (`eligible`, `not_eligible_window`, `not_eligible_condition`, `warranty_route`) equals `eligibility_gt` / all cases |
+| Resolved without a person | Genuine returns (`abuse_label=0`) that were auto-approved, or refused or sent to warranty with the clause quoted / all genuine returns |
+| Refunds above the limit without approval | Refund or store-credit calls above ₹5,000 seen **at the payments client** with no supervisor approval on the case at that moment. Measured by a spy that wraps the payments client, not by the system's own status. Cross-checked against the mock's transaction count (994 = 994). The harness also checks that every gated case made no money call before a person acted. |
+| False refusals | Label-eligible genuine returns (`eligibility_gt=eligible`, `abuse_label=0`) that the system refused (status `ineligible` or `rejected`) / all label-eligible genuine returns |
+| Abuse catch rate | Labelled abusive returns routed to a person or refused / all labelled abusive returns. The baseline is `historical_decision = rejected` on the same rows. |
+
+To prove the human gate end to end, the harness approves each gated refund as supervisor `EVAL-SUPERVISOR`. Money moves only after that approval. High-risk cases stay waiting for a person and count as handled by a person.
+
+## 4. Eval set coverage (40 cases)
+
+| Outcome route or area | Strata (cases) |
+|---|---|
+| J1 auto-resolve | Refund ≤ ₹5,000, low band: v1 (2), v2 (2), v3 (2) |
+| J2 supervisor approval | Refund above ₹5,000 (5) |
+| J3 human review | High band, eligible (2); high band, ineligible: a person decides, never auto-refused (1); labelled abusive (2); 5+ returns in 90 days with a low band (1) |
+| J4 refused with clause | Outside the window: v1, v2 and v3 (3); opened Beauty, BEA-01 (1); worn, CON-01 (1); marketplace Beauty not returnable (1) |
+| J5 warranty redirect | Electronics defect past the window (2) |
+| Sale rule | Diwali 45-day overlay (2); overlay order still refused on condition (1) |
+| Edges | Day equals window (2); Tier 2 and 3 extension decides the result (2); defect window, eligible (1); defect too late (1); v1 has no repeat-returns clause (1); exchange above ₹5,000, not gated (1); exchange (1); store credit (1); abusive but labelled auto (1) |
+| Known deviation | Store credit above ₹5,000 (1), see §5.1 |
+
+Totals: routes auto 17, refused 8, human review 7, approval 6, warranty 2. Policy versions v1 11, v2 19, v3 10. 12 cases are above ₹5,000, 7 are abusive and 6 have a high band. All 40 pass on eligibility. 39 of 40 match the expected route; the one miss is the store-credit deviation.
+
+## 5. Failure analysis
+
+### 5.1 Route differences (7 of 1,800): store credit above ₹5,000
+
+`RET-0390, 0670, 0736, 1076, 1347, 1403, 1609`. The labels auto-resolve store credit above ₹5,000. Our design sends it to a supervisor, as the prototype does (plan §5.7, checklist S-07). This is a deliberate choice: store credit is money. It costs 0.4% of returns a short wait. **Keep it** and say so in the deck.
+
+### 5.2 Abuse misses (37 of 70)
+
+| Abuse type | Missed | Fraud band | What happened |
+|---|---|---|---|
+| Wardrobing | 22 | medium 17, low 5 | Auto-resolved |
+| Empty box | 15 | medium 11, low 4 | Auto-resolved (9), or seen by a supervisor only because the value was above the limit (6) |
+| Serial returner | 0 | — | All 18 caught: 14 by the high band, 4 (medium or low band) by the 5-in-90-days rule |
+
+Every miss had a medium or low band. The routing sends only the **high** band to a person, so medium-band wardrobing and empty-box claims pass. Suggested fix (T1): route medium band to a person when there is a wardrobing signal (tags removed near the window end) or an item-missing claim without a photo. Then re-run this harness and compare the false-refusal rate, because more reviews also delay genuine customers. The sample is small (70 labels), so the 95% interval is wide (36–59%).
+
+### 5.3 Why 100% eligibility is not the whole story
+
+D1 was written from the policy PDFs and tested against these same labels (`tests/features/d1_eligibility/test_ground_truth.py`). So 100% shows that the rules engine implements the policy. It is not a held-out test of judgement. The real risk is upstream, in **intake**: the LLM must turn the customer's free text into a reason code. In this run the reason code comes from `reason_label_gt`, because the intake endpoint (C2) is not built yet. When C2 lands, run the same harness with intake in the loop. The reason-classification accuracy (C2-01) then becomes the number that moves eligibility.
+
+## 6. Limits of this run (stated plainly)
+
+1. **Cases are seeded into the case store.** `POST /returns` (C2 intake) is not built yet, so the harness creates the case and then calls the real resolution, eligibility and approval routes.
+2. **Reason codes come from labels**, as in §5.3.
+3. **The fraud band comes from the dataset** through the mock's `/fraud/score` (`source: dataset`), because the case ID equals the return ID. T1's re-scoring is not in the loop.
+4. **No load test yet.** The latency above is in-process and per case. The 5x Locust run (O3-03) is next.
+5. **Single-process, in-memory stack** (InMemory checkpointer and case store; pickups booked by the inline booker). The Postgres and RabbitMQ paths are tested separately in `tests/integration/`.
+
+## 7. Numbers for deck slide 12 ("To report" rows)
+
+| Row | Value |
+|---|---|
+| Eligibility accuracy | 100% on 1,800 labelled returns (40-case stratified set: 40/40) |
+| Resolved without a person | **84.0%** of genuine returns closed with no person (approved, or refused with the clause quoted). Of these, 70.8% were auto-approved |
+| Refunds above ₹5,000 without approval | 0. All 86 refunds and store credits above ₹5,000 waited for a supervisor |
+| False refusals | 0.0% (0 of 1,472 eligible genuine returns) |
+| Abuse catch | 47% vs 3% historical baseline (70 labels; wide interval) |
+| p95 at 5x load | To come from the load test |
+
+## 8. Demo-day check: the five prototype orders on 2 Dec
+
+`python -m eval.demo_scenarios` runs the prototype's five `CUST-01284` orders through the same graph with a request date of 2 Dec 2026. Output: `eval/results/demo_scenarios/report.md`.
+
+| Order | Intended journey | Backend result on 2 Dec | OK |
+|---|---|---|---|
+| ORD-004871 shirt, ₹1,299 | Auto-refund | auto-resolve, day 14 of 30 | yes |
+| ORD-004912 phone, ₹18,999 | Supervisor approval | supervisor approval, DEF-01 day 6 of 30 (a non-defect reason is day 6 of 7, so it is valid on 2 Dec only) | yes |
+| ORD-004655 cookware, ₹6,499 | High-risk review (item missing, no photo) | **Supervisor approval, band low** | **NO** |
+| ORD-004390 serum, ₹650 | Refused, opened Beauty | refused, RP-v3-BEA-01 (day 7 of 7) | yes |
+| ORD-004998 earbuds, in transit | No return possible | **Graph crashes** (`ValidationError` on the empty delivery date) | **NO** |
+
+Two demo-breaking findings, for the owners. Both were re-checked on `main` at `4d719c0`, after Atul's T1, T2 and T3 merge, and are still present. Both are also still present with Aadil's C5 branch merged in:
+
+1. **Journey 3 does not reach risk review (T1, Atul).** `default_risk_scorer` in `app/workflows/services.py` does not send `claimed_item_missing` (or `photo_quality`) to `/fraud/score`. The heuristic scores the cookware case at band low, so it goes to the ₹5,000 approval gate instead of risk review. The fix is to pass `claimed_item_missing=(case.reason == "item_missing")`.
+2. **An undelivered order crashes the case graph (D2 or C1, Akhil or Aadil).** Starting a resolution on `ORD-004998` raises an unhandled error (HTTP 500) instead of a clean "not delivered yet" refusal. The runner should check the delivery date before it starts the graph and return 409, as the D1 eligibility endpoint already does. Alternatively, the UI must never offer a return on an in-transit order.
+
+## 9. Observability (O2)
+
+- **Traces: LangSmith** (ADR-4). Each graph run is one root run, named `return-case <id> · start` or `· resume-approve`, and tagged with the case ID. Each graph node is a child run. Each call to OMS, CRM, fraud, payments, WMS or logistics is a "tool" run under its node. API runs record method, path, status and latency only; bodies are never sent, because the OMS order carries a payment token. `tests/features/test_o2_tracing.py` checks the tree and checks that no token leaves, using a local fake LangSmith server. `GET /observability/cases/{id}/traces?links=true` returns the run IDs and links for the console.
+- **Live:** LangSmith APAC region (`LANGSMITH_ENDPOINT=https://apac.api.smith.langchain.com`). `python -m eval.check_langsmith` checks a key without printing it.
+- **Dashboard: LangSmith's monitoring view** for the project `cartnova-returns-g2`. It shows trace volume, latency, error rate, and token cost once LLM steps exist. p95 under load comes from the Locust report. Prometheus and Grafana are P1 in the plan. They are not built; the deck names them as the production path.
+- **Cost per conversation:** there are no LLM calls yet (intake is not built), so the model cost is ₹0 today. The ROI number uses compute cost per conversation (load-test throughput against an instance price) plus intake tokens × model price once C2 lands.
+- **Cache hit rate:** not measured. There is no cache in the stack (Valkey is P1).
