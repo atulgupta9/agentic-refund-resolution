@@ -21,6 +21,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.features.c5_policy.router import router as c5_router
 from app.features.d1_eligibility.router import router as d1_router
 from app.features.d2_resolution.router import router as d2_router
 from app.features.d3_logistics.router import router as d3_router
@@ -83,6 +84,7 @@ def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None) 
     app.state.audit_store = audit_store
     app.add_middleware(ApiKeyMiddleware, state=app.state)
 
+    app.include_router(c5_router)
     app.include_router(d1_router)
     app.include_router(d2_router)
     app.include_router(d3_router)
