@@ -152,3 +152,29 @@ def test_pickup_endpoint_rejects_bad_input(client, env, cheap_order):
     assert client.post("/returns/RET-9001/pickup", json={"slot_id": "XX-9"}).status_code == 422
     assert client.post("/returns/NOPE/pickup", json={"slot_id": "PU-1"}).status_code == 404
     assert client.get("/logistics/pickups/PKP-NOPE").status_code == 404
+
+
+# ---- an order that has not been delivered ------------------------------------------------------
+
+
+def test_resolution_on_an_undelivered_order_is_a_clean_refusal(client, env):
+    """ORD-004998 is in transit with an empty delivery date. It was a 500 (pydantic error)."""
+    order = {"order_id": "ORD-004998", "customer_id": "CUST-01284", "delivery_date": ""}
+    case = make_case({**order, "delivery_date": "2026-11-27"})  # make_case needs a date to build created_at
+    case.order_id = "ORD-004998"
+    env.add(case)
+    r = client.post("/returns/RET-9001/resolution", json={"type": "refund"})
+    assert r.status_code == 409
+    assert r.json()["detail"]["error"] == "not_delivered"
+    assert "not been delivered" in r.json()["detail"]["message"]
+    assert env.mock.state()["refunds"] == 0
+    # nothing was started: the case is untouched and can be retried once the order arrives
+    assert env.store.get("RET-9001").resolution is None
+
+
+def test_resolution_on_an_unknown_order_is_a_clean_refusal(client, env, cheap_order):
+    case = make_case(cheap_order)
+    case.order_id = "ORD-NOPE"
+    env.add(case)
+    r = client.post("/returns/RET-9001/resolution", json={"type": "refund"})
+    assert r.status_code == 422 and r.json()["detail"]["error"] == "order_not_found"

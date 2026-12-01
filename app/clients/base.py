@@ -12,6 +12,8 @@ from typing import Any, Optional
 
 import httpx
 
+from app.features.o2_observability.tracing import api_span
+
 # Local defaults that match mock_api/README.md. They are demo values, not secrets.
 DEFAULT_BASE_URL = "http://localhost:8080"
 DEFAULT_API_KEY = "mock-local-key"
@@ -55,7 +57,11 @@ class MockClient:
         json: Optional[dict[str, Any]] = None,
         headers: Optional[dict[str, str]] = None,
     ) -> dict[str, Any]:
-        response = self._http.request(method, path, params=params, json=json, headers=headers)
+        # O2: one LangSmith "tool" span per call when tracing is on. Method, path and status only;
+        # bodies are never traced (the OMS order carries a payment token).
+        with api_span(method, path) as span:
+            response = self._http.request(method, path, params=params, json=json, headers=headers)
+            span["status"] = response.status_code
         if response.status_code >= 400:
             try:
                 body = response.json()
