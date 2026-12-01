@@ -82,6 +82,9 @@ class Approval(_Model):
     by: Optional[str] = None
     at: Optional[datetime] = None
     reason: Optional[str] = None
+    # Added by D2 (additive, optional): the supervisor's decision. Only "approve" releases money, so
+    # a recorded rejection can never be mistaken for an approval.
+    decision: Optional[Literal["approve", "reject"]] = None
 
 
 class Logistics(_Model):
@@ -89,6 +92,10 @@ class Logistics(_Model):
     slot: Optional[str] = None
     state: Optional[Literal["pending", "booked"]] = None
     restock_grade: Optional[Literal["resell", "refurbish", "liquidate"]] = None
+    # Added by D3 (additive, optional; recorded in the DemoChecklist S-07 notes).
+    slot_id: Optional[str] = None  # PU-1, PU-2 or ST-1: the id the logistics API takes
+    pickup_id: Optional[str] = None  # set once the logistics API accepts the booking
+    drop_code: Optional[str] = None  # store drops only
 
 
 class TraceEvent(_Model):
