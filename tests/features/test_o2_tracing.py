@@ -123,6 +123,7 @@ def fake_langsmith(monkeypatch):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), _FakeLangSmith)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.delenv("LANGCHAIN_TRACING_V2", raising=False)  # the repo conftest sets it to false; it wins if present
     monkeypatch.setenv("LANGSMITH_API_KEY", "fake-key-local-test")
     monkeypatch.setenv("LANGSMITH_ENDPOINT", f"http://127.0.0.1:{srv.server_address[1]}")
     monkeypatch.setenv("LANGSMITH_PROJECT", "local-test")
@@ -175,6 +176,14 @@ def test_trace_tree_reaches_langsmith_without_secrets(fake_langsmith, mock, pric
     for t in tools:
         assert set(t["inputs"]) == {"method", "path"}  # no request bodies
         assert by_id[t["parent_run_id"]]["name"] in {"evaluate", "risk", "resolve", "restock", "logistics"}
+    assert {t["name"] for t in tools} >= {"OMS GET /oms/orders/{id}", "Payments POST /payments/refunds"}
+    assert any(t["inputs"]["path"].startswith("/oms/orders/ORD-") for t in tools)  # the real path stays in inputs
 
     roots = {r["run_id"] for r in tracing.runs_for_case("RET-9001")}
     assert roots <= set(by_id), "the run ids we record are the LangSmith root run ids"
+
+
+def test_route_template():
+    assert tracing.route_template("/oms/orders/ORD-000030") == "/oms/orders/{id}"
+    assert tracing.route_template("/payments/refunds") == "/payments/refunds"
+    assert tracing.route_template("/logistics/pickups/PK-12") == "/logistics/pickups/{id}"

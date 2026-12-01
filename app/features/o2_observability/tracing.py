@@ -98,6 +98,12 @@ def run_url(run_id: str) -> Optional[str]:
         return None
 
 
+def route_template(path: str) -> str:
+    """/oms/orders/ORD-000030 -> /oms/orders/{id}. Any path segment with a digit is an identifier, so
+    one API shows up as one tool in LangSmith's tool stats instead of one entry per order."""
+    return "/" + "/".join("{id}" if any(ch.isdigit() for ch in seg) else seg for seg in path.strip("/").split("/"))
+
+
 def _system_for(path: str) -> str:
     head = path.strip("/").split("/", 1)[0]
     return {"oms": "OMS", "crm": "CRM", "fraud": "Fraud", "payments": "Payments", "wms": "WMS", "logistics": "Logistics"}.get(
@@ -127,7 +133,7 @@ def api_span(method: str, path: str) -> Iterator[dict[str, Any]]:
 
     t0 = time.perf_counter()
     with ls.trace(
-        name=f"{_system_for(path)} {method} {path}",
+        name=f"{_system_for(path)} {method} {route_template(path)}",
         run_type="tool",
         inputs={"method": method, "path": path},
         tags=["enterprise-api", _system_for(path).lower()],
