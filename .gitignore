@@ -17,3 +17,5 @@ __pycache__/
 
 # Eval: full-run per-case dumps are large; metrics.json and report.md are kept as evidence
 eval/results/full_*/results.jsonl
+# Uploaded evidence photos (C2-03), local only
+var/
