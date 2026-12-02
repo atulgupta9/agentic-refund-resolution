@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.clients.base import MockApiError
 from app.clients.crm import CrmClient
 from app.features.c2_intake.cases import load_case
-from app.features.c2_intake.classifier import _is_reasoning_model, openai_client_from_env
+from app.features.c2_intake.classifier import _is_reasoning_model, llm_trace, openai_client_from_env
 from app.features.c2_intake.guard import guard_text
 from app.shared.audit import audit
 from app.shared.case import Actor, Case
@@ -169,7 +169,8 @@ def request_handoff(case_id: str, body: Optional[HandoffRequest] = None,
     if body and body.note and body.note.strip():
         g = guard_text(body.note.strip(), "chat")
         note = g.text if g.allowed else f"[customer note withheld: {g.blocked_by}]"
-    ai = summarizer.write(facts)
+    with llm_trace(case.id, "escalation_summary"):
+        ai = summarizer.write(facts)
     record = {
         "handoff_id": "HO-" + uuid.uuid4().hex[:10].upper(), "case_id": case.id,
         "at": datetime.now(timezone.utc).isoformat(),

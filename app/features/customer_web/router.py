@@ -23,7 +23,7 @@ from app.clients.oms import OmsClient
 from app.features.c1_orders.router import customer_orders, session_customer
 from app.features.c2_intake.cases import (ConditionRequest, OpenReturn, add_evidence, case_id_for,
                                           load_case, open_return, set_condition)
-from app.features.c2_intake.classifier import ReasonClassifier, get_reason_classifier
+from app.features.c2_intake.classifier import ReasonClassifier, get_reason_classifier, llm_trace
 from app.features.c2_intake.router import ReasonRequest, set_reason
 from app.features.c3_status.handoff import HandoffRequest, Summarizer, get_crm, get_summarizer, request_handoff
 from app.features.c3_status.router import customer_view, notifications
@@ -180,7 +180,8 @@ def my_ask(case_id: str, body: MyQuestion, me: str = Depends(session_customer),
         order = oms.order(case.order_id)
     except MockApiError as e:
         raise HTTPException(502, {"error": "oms_error", "message": e.message}) from None
-    a = answerer.answer(customer_view(case), order, body.question, svc)
+    with llm_trace(case.id, "case_question"):
+        a = answerer.answer(customer_view(case), order, body.question, svc)
     add_trace(case, Actor.LLM if a.source == "llm" else Actor.CODE, "Customer question answered",
               f"{a.source} · prompt {a.prompt}" + (f" · {', '.join(a.citations)}" if a.citations else ""))
     audit(case.id, "LLM" if a.source == "llm" else "CODE", "Customer question answered", a.source,
