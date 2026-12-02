@@ -57,6 +57,11 @@ class InMemoryCaseStore:
             rows = list(self._rows.values())
         return [Case.model_validate_json(r) for r in rows]
 
+    def delete(self, case_id: str) -> None:
+        """Remove one case (C4 demo reset only)."""
+        with self._lock:
+            self._rows.pop(case_id, None)
+
 
 class PostgresCaseStore:
     """One row per case in `cases(id, body jsonb, updated_at)`. Needs psycopg and a database."""
@@ -96,6 +101,11 @@ class PostgresCaseStore:
     def save(self, case: Case) -> None:
         with self._connect() as conn:
             conn.execute(self._UPSERT, (case.id, case.model_dump_json()))
+
+    def delete(self, case_id: str) -> None:
+        """Remove one case (C4 demo reset only)."""
+        with self._connect() as conn:
+            conn.execute("DELETE FROM cases WHERE id = %s", (case_id,))
 
     def update(self, case_id: str, mutate: Mutate) -> Optional[Case]:
         """Row lock for the duration, so a concurrent writer waits instead of overwriting."""

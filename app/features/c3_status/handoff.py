@@ -197,3 +197,9 @@ def list_handoffs(case_id: str, store: CaseStore = Depends(get_case_store)) -> d
 def clear_handoffs_for_tests() -> None:
     with _lock:
         _handoffs.clear()
+
+
+def clear_handoffs(case_id: str) -> None:
+    """One case's hand-offs (C4 demo reset)."""
+    with _lock:
+        _handoffs.pop(case_id, None)
