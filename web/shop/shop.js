@@ -172,7 +172,7 @@ function outcomeCard(c) {
 
 async function openChat(orderId) {
   V.order = V.orders.find(o => o.order_id === orderId); if (!V.order) return;
-  V.view = 'chat'; V.msgs = []; V.chips = null; V.step = 1; V.caseId = null;
+  V.view = 'chat'; V.msgs = []; V.chips = null; V.step = 1; V.caseId = null; V.lastStatus = null;
   const tok = ++V.flow; render();
   try { await runFlow(tok); } catch (e) { if (e !== 'abort') { console.error(e); V.chips = null; push('bot', errorCard(e), { wide: true }); } }
 }
@@ -189,7 +189,11 @@ async function runFlow(tok) {
   }
   guard(tok);
   let cv = await my('GET', `/returns/${V.caseId}`); guard(tok);
-  if (cv.status !== 'open' || cv.eligibility) { V.step = 4; await bot(outcomeCard(cv), { wide: true }); return; }
+  if (cv.status !== 'open' || cv.eligibility) {
+    V.step = 4; V.lastStatus = cv.status; await bot(outcomeCard(cv), { wide: true });
+    if (cv.status === 'evidence') await evidenceRequested(tok);
+    return;
+  }
 
   await bot(`Hi ${esc(V.name.split(' ')[0])}, I can help you return <b>${esc(o.product_name)}</b> from order <b>${esc(o.order_id)}</b>. What went wrong? Tell me in your own words, or pick one.`);
   guard(tok);
@@ -278,10 +282,49 @@ async function runFlow(tok) {
   if (cf.v === 'no') { await bot('No problem. You can come back to this return from your orders.'); return; }
   V.typing = true; refreshChat();
   const done = await my('POST', `/returns/${V.caseId}/resolution`, { type: rs.v, slot_id: sl.v }); guard(tok);
-  V.typing = false;
+  V.typing = false; V.lastStatus = done.status;
   await bot(outcomeCard(done), { wide: true });
   await loadNotifs(); rerenderHeader();
 }
+
+/* The reviewer asked for one more photo (console: request evidence). */
+async function evidenceRequested(tok) {
+  await bot('The reviewer asked for one more photo. Please add it here.');
+  while (true) {
+    const p = await ask([{ v: 'photo', label: 'Upload photo', up: true }, { v: 'later', label: 'Later' }]); guard(tok);
+    if (p.v !== 'photo') { await bot('No problem. You can add it from your orders any time.'); return; }
+    const file = await pickPhoto(); guard(tok);
+    if (!file) continue;
+    const fdata = new FormData(); fdata.append('photo', file);
+    try {
+      await my('POST', `/returns/${V.caseId}/evidence`, fdata); guard(tok);
+      push('user', `<span class="photo"><span>${ic('img', 20)}</span>${esc(file.name)}</span>`);
+      await bot("Thank you. I've sent the photo to the reviewer. You'll hear back soon.");
+      return;
+    } catch (e) { await bot(`That photo was not accepted: ${esc(e.message)}`); }
+  }
+}
+
+/* Light refresh while a return waits on someone: the status, the tag and the bell update by
+   themselves. Polls only while something is waiting, every 8 seconds. */
+const WAITING = ['pending_approval', 'pending_risk', 'evidence', 'refund_pending'];
+async function poll() {
+  if (document.hidden || V.view === 'signin' || V.view === 'loading') return;
+  try {
+    if (V.view === 'orders' && V.orders.some(o => o['return'] && WAITING.includes(o['return'].status))) {
+      const r = await my('GET', '/orders'); V.orders = r.orders; await loadNotifs();
+      if (V.view === 'orders') render();
+    } else if (V.view === 'chat' && V.caseId && V.lastStatus && WAITING.includes(V.lastStatus)) {
+      const tok = V.flow, cv = await my('GET', `/returns/${V.caseId}`);
+      if (tok !== V.flow || cv.status === V.lastStatus) return;
+      V.lastStatus = cv.status; await loadNotifs(); rerenderHeader();
+      push('sys', 'Update on your return');
+      push('bot', outcomeCard(cv), { wide: true });
+      if (cv.status === 'evidence') evidenceRequested(tok).catch(e => { if (e !== 'abort') console.error(e); });
+    }
+  } catch (e) { /* the next poll tries again */ }
+}
+setInterval(poll, 8000);
 
 function pickPhoto() {
   return new Promise(res => {
@@ -379,8 +422,9 @@ $('#inject').addEventListener('change', e => {
   withKey(() => demoCall('/demo/inject-payment-timeout', { armed }, () => toast(armed ? 'The next refund call will time out' : 'Payments back to normal')));
 });
 $('#reset').addEventListener('click', () => withKey(() => demoCall('/demo/reset', undefined, async () => {
+  V.flow++; V.chips = null; if (V.view === 'chat') V.view = 'orders';
   $('#inject').value = 'normal';
-  toast('Demo reset: transactions cleared, timeout off, startup policy restored. Existing returns stay open.');
+  toast('Demo reset: payments cleared, timeout off, startup policy restored, demo returns cleared.');
   if (V.view !== 'signin') await reloadOrders();
 })));
 

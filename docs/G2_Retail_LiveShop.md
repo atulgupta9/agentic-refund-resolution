@@ -15,7 +15,12 @@ services. The offline prototype is still at `web/index.html` (also served at `/w
    set -a; . ./.env; set +a
    uvicorn app.main:app --port 8000
    ```
-4. Open <http://localhost:8000/web/shop/> and choose the demo customer.
+4. Open <http://localhost:8000/web/shop/> and choose a demo customer:
+   - **Riya Sharma** (CUST-01284): all journeys (shirt auto refund, phone approval, cookware, serum, earbuds in transit)
+   - **Kabir Singh** (CUST-09001): happy path, running shoes, auto refund
+   - **Arjun Mehta** (CUST-09002): ₹54,999 laptop, supervisor approval
+   - **Vikram Rao** (CUST-09003): 7 returns in 90 days, always a specialist review (fraud routing)
+   - **Neha Iyer** (CUST-09004): refusals (opened night cream, dinner set past its window)
 
 ## What the page does
 
@@ -33,9 +38,9 @@ All customer calls go to `/my/*` with the session cookie; the browser never hold
 
 ## Known limits
 
-- **One case per order, kept until restart.** "Reset demo" clears payments, the timeout and the
-  policy set, but not cases. A second rehearsal on the same orders opens the existing returns.
-  Restart the app to start clean (with `DATABASE_URL` set, cases are kept in Postgres instead).
+- **One return per order.** "Reset demo" clears payments, the timeout and the policy set, and the
+  five demo customers' returns (with their graph state, notifications, hand-offs and photos), so a
+  rehearsal can run again on the same orders. Other customers' cases are never touched.
 - **The return window uses today's date.** The demo orders were set up for 30 Nov, so outcomes
   that depend on a window can change from day to day. Check each demo journey on the demo date.
 - The browser console shows one 401 on first load: the page checks whether you are already signed in.
