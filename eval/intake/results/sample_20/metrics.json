@@ -1,0 +1,62 @@
+{
+  "n": 20,
+  "correct": 20,
+  "accuracy": 1.0,
+  "no_code": 0,
+  "prompt": "intake_reason v1.0.0",
+  "model": "gpt-5-mini",
+  "per_label": {
+    "changed_mind": {
+      "n": 3,
+      "correct": 3
+    },
+    "defective_damaged": {
+      "n": 3,
+      "correct": 3
+    },
+    "item_missing": {
+      "n": 3,
+      "correct": 3
+    },
+    "late_delivery": {
+      "n": 3,
+      "correct": 3
+    },
+    "not_as_described": {
+      "n": 2,
+      "correct": 2
+    },
+    "other": {
+      "n": 2,
+      "correct": 2
+    },
+    "size_fit": {
+      "n": 2,
+      "correct": 2
+    },
+    "wrong_item": {
+      "n": 2,
+      "correct": 2
+    }
+  },
+  "per_language": {
+    "en": {
+      "n": 12,
+      "correct": 12
+    },
+    "hi": {
+      "n": 3,
+      "correct": 3
+    },
+    "hinglish": {
+      "n": 5,
+      "correct": 5
+    }
+  },
+  "latency_s": {
+    "p50": 1.54,
+    "p95": 1.91,
+    "max": 1.91
+  },
+  "seed": 20261202
+}
