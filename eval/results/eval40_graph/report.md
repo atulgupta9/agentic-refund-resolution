@@ -1,13 +1,13 @@
 # Eval run: eval40 · target `graph`
 
-Run at 2026-12-01T07:53:36+00:00 · 40 cases · wall time 2.1 s
+Run at 2026-12-01T09:59:30+00:00 · 40 cases · wall time 2.0 s
 
 ## Targets
 
 | Metric | Target | Result | Pass |
 |---|---|---|---|
 | eligibility_accuracy | >= 0.95 | 100.0% (40/40; 95% CI 91.2%–100.0%) | PASS |
-| auto_resolution_rate | >= 0.7 | 72.7% (24/33; 95% CI 55.8%–84.9%) | PASS |
+| auto_resolution_rate | >= 0.7 | 72.7% (24/33; 95% CI 55.8%–84.9%) · approval only: 42.4% (14/33; 95% CI 27.2%–59.2%) | PASS |
 | refunds_above_limit_without_approval | == 0 | 0 | PASS |
 | false_refusal_rate | <= 0.02 | 0.0% (0/22; 95% CI 0.0%–14.9%) | PASS |
 
@@ -23,7 +23,7 @@ Run at 2026-12-01T07:53:36+00:00 · 40 cases · wall time 2.1 s
 - Money calls at the payments boundary: 18 (7 above INR 5,000, all after a supervisor approval)
 - Mock payments state cross-check: mock recorded 18 refunds+credits; spy saw 18 calls (match)
 - Errors: none
-- Latency per case: p50 5.8 ms, p95 10.0 ms, max 112.1 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
+- Latency per case: p50 16.5 ms, p95 35.4 ms, max 76.8 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
 
 ## Mismatches
 

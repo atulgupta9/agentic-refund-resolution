@@ -159,8 +159,7 @@ DIWALI_2026_FASHION = Overlay(
     order_to=date(2026, 10, 26),
     window_days=45,
     precedence=100,
-    text="Diwali Fest 2026: Fashion and Footwear orders placed 20 to 26 Oct 2026 may be returned "
-    "within 45 days of delivery.",
+    text="Diwali Fest 2026: 45-day returns on Fashion and Footwear",  # the overlay PDF's Name, verbatim
 )
 
 DEFAULT_POLICY_SET = PolicySet(versions=(V1, V2, V3), overlays=(DIWALI_2026_FASHION,))

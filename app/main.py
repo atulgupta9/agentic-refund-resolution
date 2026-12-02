@@ -29,6 +29,7 @@ from app.features.d1_eligibility.router import router as d1_router
 from app.features.d2_resolution.router import router as d2_router
 from app.features.d3_logistics.router import router as d3_router
 from app.features.o2_observability.router import router as o2_router
+from app.features.o2_observability.tracing import disable_if_no_key
 from app.features.t3_audit.api import router as audit_router
 from app.features.t3_audit.sink import store_sink
 from app.features.t3_audit.store import AuditStore
@@ -78,6 +79,7 @@ class ApiKeyMiddleware:
 def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None,
               session_secret: Optional[str] = None) -> FastAPI:
     install_log_redaction()
+    disable_if_no_key()  # once at startup: LangSmith off unless a key is set
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):

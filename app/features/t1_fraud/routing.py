@@ -103,6 +103,9 @@ def fraud_risk_scorer(fraud: FraudClient) -> RiskScorer:
             declared_condition=case.condition,
             reason=case.reason,
             photo_count=len(case.photos),
+            # The mock's heuristic adds 2.6 to the score for a missing item. Without this the cookware
+            # case (item missing, no photo) scored low and skipped risk review.
+            claimed_item_missing=(case.reason == "item_missing"),
         )
         signals = [f"{returns_90d} returns in the last 90 days", f"fraud score source: {fs.source}"]
         if fs.source == "heuristic":

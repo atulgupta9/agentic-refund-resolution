@@ -63,6 +63,9 @@ class Eligibility(_Model):
     days_since_delivery: Optional[int] = None
     closes_on: Optional[date] = None
     text: Optional[str] = None
+    # Set by the C5 knowledge step: the clause's citation and the policy set that backed it.
+    citation: Optional[str] = None
+    policy_set: Optional[str] = None
 
 
 class Risk(_Model):

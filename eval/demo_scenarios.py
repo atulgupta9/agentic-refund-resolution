@@ -56,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 r = h.run_case(ec, approve_gated=False)
             except Exception as e:  # noqa: BLE001 - the in-process test client re-raises server errors
+                # Recorded as an error row and fails the demo's exit code. test_eval_targets covers the
+                # in-transit path directly, so a crash cannot pass the pytest gate unnoticed.
                 r = {"case_id": cid, "error": f"{type(e).__name__}: {e}"}
             got = r.get("route") or ("error" if r.get("error") or r.get("http_status") != 200 else "?")
             rows.append(
