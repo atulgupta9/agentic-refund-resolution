@@ -9,3 +9,8 @@
 .err{color:#b42318;margin-top:8px}
 .bell-empty{padding:12px;color:var(--muted)}
 #proto .keyrow[hidden]{display:none}
+.signin{max-width:560px}
+.signin .who{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 14px}
+.signin .who span{font-size:12px;color:var(--muted)}
+.signin .who small{font-size:12.5px;color:var(--muted);font-weight:400}
+.signin .who.cta small,.signin .who.cta span{color:inherit;opacity:.85}

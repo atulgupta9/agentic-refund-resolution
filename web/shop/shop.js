@@ -12,7 +12,14 @@ tab's memory only. Every string from the server is escaped before it is shown.
 'use strict';
 
 /* ---------------------------------------------------------------- api */
-const DEMO_CUSTOMERS = [{ id: 'CUST-01284', name: 'Riya Sharma' }];   // the mock's demo customer
+// Demo customers from mock_api/demo_overlay.json, one per journey. The server checks each exists.
+const DEMO_CUSTOMERS = [
+  { id: 'CUST-01284', name: 'Riya Sharma', note: 'All journeys: shirt (auto refund), phone (approval), cookware, serum, earbuds in transit' },
+  { id: 'CUST-09001', name: 'Kabir Singh', note: 'Happy path: running shoes, auto refund under ₹5,000' },
+  { id: 'CUST-09002', name: 'Arjun Mehta', note: 'Supervisor approval: ₹54,999 laptop' },
+  { id: 'CUST-09003', name: 'Vikram Rao', note: 'Fraud review: 7 returns in 90 days, always goes to a specialist' },
+  { id: 'CUST-09004', name: 'Neha Iyer', note: 'Refusals: opened night cream, dinner set past its window' },
+];
 let demoKey = '';                                                     // memory only
 
 class ApiError extends Error {
@@ -106,8 +113,8 @@ function ordersPage() {
 
 function signinPage(err) {
   return `<main class="wrap"><div class="card signin"><h1>Sign in</h1>
-   <p>Demo sign-in: choose the demo customer. This is a picker, not a real login.</p>
-   ${DEMO_CUSTOMERS.map(c => `<button class="btn cta" data-act="signin" data-id="${esc(c.id)}">Continue as ${esc(c.name)} (${esc(c.id)})</button>`).join('')}
+   <p>Demo sign-in: choose a customer. This is a picker, not a real login.</p>
+   ${DEMO_CUSTOMERS.map(c => `<button class="btn ${c.id === DEMO_CUSTOMERS[0].id ? 'cta' : ''} who" data-act="signin" data-id="${esc(c.id)}"><b>${esc(c.name)}</b> <span>${esc(c.id)}</span><small>${esc(c.note)}</small></button>`).join('')}
    ${err ? `<p class="err">${esc(err)}</p>` : ''}</div></main>`;
 }
 
@@ -295,8 +302,12 @@ async function handoff(note) {
 }
 
 /* ---------------------------------------------------------------- render and events */
+function nameOf(id) { return (DEMO_CUSTOMERS.find(c => c.id === id) || { name: id }).name; }
+
 async function reloadOrders() {
-  const r = await my('GET', '/orders'); V.orders = r.orders; await loadNotifs(); render();
+  const r = await my('GET', '/orders');
+  V.me = r.customer_id; V.name = nameOf(r.customer_id);      // the session decides who this is
+  V.orders = r.orders; await loadNotifs(); render();
 }
 
 function render() {
@@ -312,7 +323,7 @@ function rerenderHeader() { const h = $('#app header.hdr'); if (!h) return; cons
 async function signIn(id) {
   try {
     await call('POST', '/session', { customer_id: id });
-    V.me = id; V.name = (DEMO_CUSTOMERS.find(c => c.id === id) || { name: id }).name; V.view = 'orders';
+    V.view = 'orders';
     await reloadOrders();
   } catch (e) { V.signinError = e.status === 503 ? 'Sign-in is not configured on the server (APP_SESSION_SECRET).' : e.message; V.view = 'signin'; render(); }
 }
@@ -376,6 +387,6 @@ $('#reset').addEventListener('click', () => withKey(() => demoCall('/demo/reset'
 /* ---------------------------------------------------------------- start */
 (async () => {
   render();
-  try { await reloadOrders(); V.view = 'orders'; V.me = V.me || DEMO_CUSTOMERS[0].id; V.name = V.name || DEMO_CUSTOMERS[0].name; render(); }
+  try { V.view = 'orders'; await reloadOrders(); }
   catch (e) { V.view = 'signin'; render(); }
 })();

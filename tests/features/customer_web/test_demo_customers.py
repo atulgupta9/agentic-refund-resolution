@@ -1,0 +1,72 @@
+"""The sign-in picker's demo customers (mock_api/demo_overlay.json): each one shows its journey.
+
+Return windows run from today, so where the outcome depends on the date, the test reads D1's
+eligibility preview first and expects the matching outcome.
+"""
+
+import pytest
+from app.clients.crm import CrmClient
+from app.clients.fraud import FraudClient
+from app.features.t1_fraud.routing import fraud_risk_scorer
+from tests.features.conftest import KEY
+from tests.features.customer_web.test_my_api import signed_in
+from tests.features.customer_web.test_my_api import wired as _wired  # noqa: F401  (fixture)
+
+
+@pytest.fixture
+def wired(_wired):
+    """As the demo runs: the mock's real CRM history and the real fraud score, not the test fakes."""
+    _wired.services.crm = CrmClient(base_url=_wired.mock.url, api_key=KEY)
+    _wired.services.risk = fraud_risk_scorer(FraudClient(base_url=_wired.mock.url, api_key=KEY))
+    return _wired
+
+
+def journey(c, order_id, chip, condition, resolution="refund"):
+    r = c.post("/my/returns", json={"order_id": order_id})
+    assert r.status_code == 201, r.text
+    cid = r.json()["case_id"]
+    assert c.post(f"/my/returns/{cid}/reason", json={"chip": chip}).status_code == 200
+    assert c.post(f"/my/returns/{cid}/condition", json={"condition": condition}).status_code == 200
+    preview = c.get(f"/my/returns/{cid}/eligibility").json()
+    slot = c.get(f"/my/returns/{cid}/slots").json()["slots"][0]["slot_id"]
+    done = c.post(f"/my/returns/{cid}/resolution", json={"type": resolution, "slot_id": slot}).json()
+    return preview, done
+
+
+@pytest.mark.parametrize("customer, orders", [
+    ("CUST-01284", 8), ("CUST-09001", 1), ("CUST-09002", 1), ("CUST-09003", 2), ("CUST-09004", 2)])
+def test_every_demo_customer_can_sign_in(wired, customer, orders):
+    body = signed_in(customer).get("/my/orders").json()
+    assert body["customer_id"] == customer and len(body["orders"]) == orders
+
+
+def test_kabir_shoes_auto_refund(wired):
+    preview, done = journey(signed_in("CUST-09001"), "ORD-010501", "size_fit", "tags_intact")
+    assert done["status"] == ("approved" if preview["result"] == "yes" else "ineligible")
+    wired.booker.wait()
+
+
+def test_arjun_laptop_waits_for_a_supervisor(wired):
+    preview, done = journey(signed_in("CUST-09002"), "ORD-010502", "defective_damaged", "opened")
+    assert done["status"] == ("pending_approval" if preview["result"] == "yes" else "ineligible")
+
+
+@pytest.mark.parametrize("order_id, chip, condition", [
+    ("ORD-010503", "size_fit", "tags_intact"),             # an ordinary, eligible return
+    ("ORD-010504", "item_missing", "unopened"),            # and a missing-item claim
+])
+def test_vikram_repeat_returner_always_goes_to_a_specialist(wired, order_id, chip, condition):
+    """7 returns in 90 days: never auto-decided, eligible or not (risk is checked first)."""
+    _, done = journey(signed_in("CUST-09003"), order_id, chip, condition)
+    assert done["status"] == "pending_risk", done["status_tag"]
+    assert wired.mock.state()["refunds"] == 0
+
+
+@pytest.mark.parametrize("order_id, chip, condition, clause_part", [
+    ("ORD-010505", "changed_mind", "opened", "-"),          # opened Beauty (BEA), or the window once past it
+    ("ORD-010506", "changed_mind", "unopened", "WIN-HOME"),  # delivered 9 Sep: window long closed
+])
+def test_neha_is_refused_with_the_clause(wired, order_id, chip, condition, clause_part):
+    _, done = journey(signed_in("CUST-09004"), order_id, chip, condition)
+    assert done["status"] == "ineligible"
+    assert clause_part in done["eligibility"]["clause"] and done["eligibility"]["text"] in done["status_tag"]["text"]
