@@ -147,7 +147,7 @@ Priority: tasks marked **P0** are needed for the demo. Others are P1 or document
 | ID | Task | Area | Depends on | Status | Claimed by | Acceptance | Evidence | Notes |
 |---|---|---|---|---|---|---|---|---|
 | X-01 | README: setup, run, env variables, AI tools declared | — | S-03 | open | | A new person can run the stack from the README | | Declare Claude and any other AI tool |
-| X-02 | Demo script and rehearsal, 30 minutes | — | all P0 | open | | Rehearsed twice; timings noted | | Draft script with go/no-go conditions and 9 timed scenarios: `docs/G2_Retail_DemoScript.md` (Aadil). Scenarios 1–8 checked in the browser on 2 Dec; team rehearsal still to do. |
+| X-02 | Demo script and rehearsal, 30 minutes | — | all P0 | open | | Rehearsed twice; timings noted | | 10-minute script with go/no-go checks and 5 beats: `docs/G2_Retail_DemoScript.md` (Aadil). All beats checked in the browser in order on 2 Dec; team rehearsal still to do. |
 | X-03 | Backup video (5 min) recorded on the frozen build | — | G3 | open | | MP4 in `docs/evidence/` | | |
 | X-04 | Signed guardrail, security, compliance, and ops checklists | — | T2-05, O3-02 | open | | Every tick has evidence; unticked items have a reason | | Needs T2 and O3 evidence |
 | X-05 | File names follow `G2_Retail_<Item>.ext` | — | all | open | | Check with `ls docs/` | | |
