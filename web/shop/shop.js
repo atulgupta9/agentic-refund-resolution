@@ -66,8 +66,7 @@ function header() {
    <button class="hlink" data-act="orders"><span>Hello, ${esc(V.name)}</span><b>Returns &amp; Orders</b></button>
    <span style="position:relative"><button class="hlink" id="bellBtn" aria-label="Notifications">${ic('bell', 22)}${V.unread ? `<span class="badge">${V.unread}</span>` : ''}</button><div id="bellPanel"></div></span>
    <button class="hlink" data-act="signout"><span>Not ${esc(V.name)}?</span><b>Sign out</b></button>
-  </div></div>
-  <div class="promo">Free returns at any of our <b>140 CartNova stores</b> or doorstep pickup · Refund decisions in minutes</div></header>`;
+  </div></div></header>`;
 }
 
 function renderBell() {
@@ -85,7 +84,8 @@ function windowLine(w) {
   if (!w) return '';
   if (!w.returnable) return `<div class="rw">${ic('clock', 14)}This item cannot be returned (${esc(w.clause)}). Defective items: ${esc(w.defect_window_days)} days.</div>`;
   const cls = w.open ? (w.days_left <= 4 ? 'soon' : 'open') : '';
-  return `<div class="rw ${cls}">${ic('clock', 14)}${w.open ? `Return window open until ${fd(w.closes_on)} (${esc(w.window_days)} days)` : `Return window closed on ${fd(w.closes_on)}`}</div>`;
+  const sale = w.overlay_id ? `<span class="sale" title="${esc(w.clause)}">Sale ${esc(w.overlay_id)}</span>` : '';
+  return `<div class="rw ${cls}">${ic('clock', 14)}${w.open ? `Return window open until ${fd(w.closes_on)} (${esc(w.window_days)} days)` : `Return window closed on ${fd(w.closes_on)}`}${sale}</div>`;
 }
 
 function statusTag(ret) {
@@ -431,6 +431,7 @@ $('#keyOk').addEventListener('click', () => {
   if (!demoKey) return;
   $('#keyrow').hidden = true;
   const fn = withKey.pending; withKey.pending = null; fn && fn();
+  refreshPolicyNow();
 });
 async function demoCall(path, body, done) {
   try { const r = await call('POST', path, body, { key: demoKey }); done(r); }
@@ -442,12 +443,65 @@ $('#inject').addEventListener('change', e => {
 });
 $('#reset').addEventListener('click', () => withKey(() => demoCall('/demo/reset', undefined, async () => {
   V.flow++; V.chips = null; if (V.view === 'chat') V.view = 'orders';
-  $('#inject').value = 'normal';
+  $('#inject').value = 'normal'; refreshPolicyNow(); $('#policyResult').hidden = true;
   toast('Demo reset: payments cleared, timeout off, startup policy restored, demo returns cleared.');
   if (V.view !== 'signin') await reloadOrders();
 })));
 
+/* ---------------------------------------------------------------- C4/C5 policy curveball (API key) */
+const ELEC = 'overlays/sale_overlay_ELEC-30D_EXAMPLE.pdf', BAD = 'overlays/sale_overlay_BAD_example.pdf';
+const STARTUP = ['DIWALI-2026-FASHION'];
+function policyLabel(live) {
+  const names = { 'DIWALI-2026-FASHION': 'Diwali', 'ELEC-30D-EXAMPLE': 'Electronics sale' };
+  return ['base', ...live.map(o => names[o] || o)].join(' + ');
+}
+async function refreshPolicyNow() {
+  if (!demoKey) return;
+  try { const a = await call('GET', '/policies/active', undefined, { key: demoKey }); $('#policyNow').textContent = '· ' + policyLabel(a.live_overlays); return a; }
+  catch (e) { return null; }
+}
+function showPolicyResult(tone, html) {
+  const box = $('#policyResult'); box.className = 'policy-result ' + tone; box.hidden = false;
+  box.innerHTML = `<button aria-label="Close" onclick="this.parentElement.hidden=true">×</button>${html}`;
+}
+async function policyAction(kind) {
+  try {
+    if (kind === 'bad') {
+      try { await call('POST', '/admin/policies/ingest', { file: BAD }, { key: demoKey }); showPolicyResult('bad', '<b>Unexpected:</b> the bad file was accepted.'); }
+      catch (e) {
+        if (e.status !== 422) throw e;
+        const a = await refreshPolicyNow();
+        showPolicyResult('bad', `<b>Bad policy file rejected.</b> ${esc(BAD.split('/').pop())} was not loaded:
+          <ul>${(e.detail.errors || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+          The last good policy keeps serving: <b>${esc(policyLabel(a ? a.live_overlays : []))}</b> (policy set ${esc(a ? a.snapshot_id : '?')}).`);
+      }
+      return;
+    }
+    if (kind === 'sale-on') await call('POST', '/admin/policies/ingest', { file: ELEC }, { key: demoKey });
+    const ids = kind === 'sale-on' ? [...STARTUP, 'ELEC-30D-EXAMPLE'] : STARTUP;
+    const a = await call('POST', '/admin/policies/activate', { overlay_ids: ids }, { key: demoKey });
+    $('#policyNow').textContent = '· ' + policyLabel(a.live_overlays);
+    showPolicyResult('ok', kind === 'sale-on'
+      ? `<b>Electronics sale is live, no restart.</b> Electronics ordered 1–7 Dec now get a 30-day return window (clause OV-ELEC-30D-EXAMPLE), in the rules and in the quoted policy. Policy set ${esc(a.snapshot_id)}.`
+      : `<b>Sale ended.</b> Back to ${esc(policyLabel(a.live_overlays))} (policy set ${esc(a.snapshot_id)}).`);
+    if (V.view === 'orders') await reloadOrders();
+  } catch (e) {
+    if (e.status === 401) { demoKey = ''; toast('That API key was refused.'); } else showPolicyResult('bad', esc(e.message));
+  }
+}
+$('#policyBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  const m = $('#policyMenu'), open = m.hidden; m.hidden = !open; $('#policyBtn').setAttribute('aria-expanded', String(open));
+});
+$('#policyMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-policy]'); if (!b) return;
+  e.stopPropagation(); $('#policyMenu').hidden = true;
+  withKey(() => policyAction(b.dataset.policy));
+});
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) { const m = $('#policyMenu'); if (m) m.hidden = true; } });
+
 /* ---------------------------------------------------------------- start */
+if (window.self !== window.top) document.body.classList.add('embedded');   // inside the side-by-side view
 (async () => {
   render();
   try { V.view = 'orders'; await reloadOrders(); }
