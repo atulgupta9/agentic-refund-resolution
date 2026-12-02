@@ -27,7 +27,7 @@ def ref_chunk(svc):
 
 
 def reply(svc, text, quote=REF_START, chunk_id=None):
-    return {"customer_text": text, "grounded": True, "conflict": False,
+    return {"on_topic": True, "customer_text": text, "grounded": True, "conflict": False,
             "citations": [{"chunk_id": chunk_id or ref_chunk(svc).chunk_id, "quote": quote}]}
 
 
@@ -91,3 +91,16 @@ def test_missing_marker_and_quote_are_added_only_from_a_verified_citation(svc):
     assert a.source == "llm" and f"“{REF_START}” [return_policy v3 §RP-v3-REF-01]" in a.policy
     a, _ = ask(svc, reply(svc, "It goes back to how you paid.", quote="Refunds go to your card."))
     assert a.source == "fallback" and a.policy is None                     # a quote not in the clause: blocked
+
+
+def test_off_topic_question_gets_no_clause(svc):
+    """'what is 4+4': the model says off topic, so nothing is quoted, even with a valid citation attached."""
+    out = reply(svc, "The policy does not cover arithmetic.")
+    out["on_topic"] = False
+    a, _ = ask(svc, out, question="what is 4+4")
+    assert a.source == "off_topic" and a.policy is None and a.citations == []
+
+
+def test_prompt_asks_for_the_on_topic_flag():
+    a = CaseQuestionAnswerer()
+    assert a.prompt == "case_question v1.1.0" and '"on_topic"' in a.system

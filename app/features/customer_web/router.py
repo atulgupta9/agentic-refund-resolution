@@ -27,7 +27,7 @@ from app.features.c2_intake.classifier import ReasonClassifier, get_reason_class
 from app.features.c2_intake.router import ReasonRequest, set_reason
 from app.features.c3_status.handoff import HandoffRequest, Summarizer, get_crm, get_summarizer, request_handoff
 from app.features.c3_status.router import customer_view, notifications
-from app.features.c5_policy.answer import MAX_QUESTION, CaseQuestionAnswerer, get_case_answerer
+from app.features.c5_policy.answer import MAX_QUESTION, OFF_TOPIC, CaseQuestionAnswerer, get_case_answerer
 from app.features.c5_policy.service import PolicyService, get_policy_service
 from app.features.d1_eligibility.router import get_eligibility
 from app.shared.audit import audit
@@ -187,4 +187,5 @@ def my_ask(case_id: str, body: MyQuestion, me: str = Depends(session_customer),
           prompt=a.prompt, citations=a.citations, blocked_reasons=a.reasons[:3])
     store.save(case)
     return {"case_id": case.id, "facts": a.facts, "policy": a.policy, "citations": a.citations,
-            "source": a.source, "offer_person": a.source != "llm"}
+            "source": a.source, "offer_person": a.source not in ("llm", "off_topic"),
+            "message": OFF_TOPIC if a.source == "off_topic" else None}

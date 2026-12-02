@@ -410,6 +410,7 @@ async function askQuestion(q) {
     const r = await my('POST', `/returns/${V.caseId}/ask`, { question: q });
     if (tok !== V.flow) return;
     V.typing = false;
+    if (r.source === 'off_topic') { push('bot', esc(r.message)); return; }   // no facts, no clause, no hand-off offer
     const policy = r.policy ? `<p>${esc(r.policy)}</p>` : `<p>I can't confirm the policy wording for that here. A team member can help.</p>`;
     push('bot', `<p>${esc(r.facts)}</p>${policy}`);
     if (r.offer_person && !V.chips) {

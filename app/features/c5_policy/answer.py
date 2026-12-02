@@ -36,6 +36,7 @@ PROMPT_PATH = Path(__file__).resolve().parents[3] / "prompts" / "case_question" 
 MAX_QUESTION = 500
 _NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 FALLBACK = "I can't confirm the policy wording for that here. A team member can help: use \"Talk to a person\"."
+OFF_TOPIC = "I can only help with this return and CartNova's return policy. Is there anything about your return I can help with?"
 
 
 @dataclass(frozen=True)
@@ -43,7 +44,7 @@ class Answer:
     facts: str                         # from code, always shown
     policy: Optional[str] = None       # the model's grounded explanation, only if every check passed
     citations: list[str] = field(default_factory=list)
-    source: str = "facts"              # "llm" when policy is set; "facts", "refused" or "fallback" otherwise
+    source: str = "facts"              # "llm" when policy is set; "off_topic", "refused" or "fallback" otherwise
     reasons: list[str] = field(default_factory=list)   # why the model's text was not used (never shown)
     prompt: str = ""
 
@@ -136,8 +137,9 @@ class CaseQuestionAnswerer:
             params["temperature"] = 0
         schema = {"name": "case_question", "strict": True, "schema": {
             "type": "object", "additionalProperties": False,
-            "required": ["customer_text", "citations", "grounded", "conflict"],
-            "properties": {"customer_text": {"type": "string"}, "grounded": {"type": "boolean"},
+            "required": ["on_topic", "customer_text", "citations", "grounded", "conflict"],
+            "properties": {"on_topic": {"type": "boolean"}, "customer_text": {"type": "string"},
+                           "grounded": {"type": "boolean"},
                            "conflict": {"type": "boolean"},
                            "citations": {"type": "array", "items": {
                                "type": "object", "additionalProperties": False, "required": ["chunk_id", "quote"],
@@ -153,6 +155,8 @@ class CaseQuestionAnswerer:
         except Exception as ex:
             log.warning("case question failed: %s", type(ex).__name__)
             return Answer(facts, source="fallback", reasons=[f"model call failed ({type(ex).__name__})"], prompt=self.prompt)
+        if out.get("on_topic") is False:                 # no clause for a question that is not about the return
+            return Answer(facts, source="off_topic", reasons=["model marked the question off topic"], prompt=self.prompt)
         out = add_missing_markers(out, clauses)
         check = check_policy_quote(out, clauses)
         if check.blocked:
