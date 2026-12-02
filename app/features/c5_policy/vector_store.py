@@ -27,8 +27,7 @@ from typing import Any, Optional, Sequence
 from app.features.c5_policy.embeddings import Embedder, embedder_from_env
 from app.features.c5_policy.retrieval import BM25Ranker
 from app.features.c5_policy.schema import PolicyChunk
-from app.features.t2_guardrails.injection import check_injection
-from app.shared.redaction import redact
+from app.features.c2_intake.guard import guard_text
 
 log = logging.getLogger(__name__)
 
@@ -54,11 +53,10 @@ def vector_literal(v: Sequence[float]) -> str:
 
 
 def guard_query(question: str) -> Optional[str]:
-    """The search question may hold customer text. Refused text is not embedded; the rest is masked.
-    Switches to the C2 guard (app/features/c2_intake/guard.py) once that is on main."""
-    if not check_injection(question, "chat").allowed:
-        return None
-    return redact(question)
+    """The search question may hold customer text, so it goes through the C2 guard (injection check,
+    then Presidio masking). Refused text, or text that could not be masked, is not embedded."""
+    g = guard_text(question, "chat")
+    return g.text if g.allowed else None
 
 
 class PgVectorStore:
