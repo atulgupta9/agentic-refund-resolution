@@ -34,6 +34,7 @@ from app.features.c5_policy.router import router as c5_router
 from app.features.d1_eligibility.router import router as d1_router
 from app.features.d2_resolution.router import router as d2_router
 from app.features.d3_logistics.router import router as d3_router
+from app.features.customer_web.router import router as customer_web_router
 from app.features.o1_console.router import router as o1_router
 from app.features.o2_observability.router import router as o2_router
 from app.features.o2_observability.tracing import disable_if_no_key
@@ -43,16 +44,24 @@ from app.features.t3_audit.store import AuditStore
 from app.shared.audit import reset_audit_sink, set_audit_sink
 from app.shared.redaction import install_log_redaction
 
-CONSOLE_DIR = Path(__file__).resolve().parent.parent / "web" / "console"
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+CONSOLE_DIR = WEB_DIR / "console"
 
 # Paths that need no key. Liveness only, with no secrets (S-01).
 OPEN_PATHS = frozenset({"/health"})
 # Browser routes: authenticated by the customer session cookie (c1_orders.router), not the API key.
 # The route itself checks the session, so the key never has to reach the browser.
 SESSION_PATHS = frozenset({"/session"})
-SESSION_PATH_RE = re.compile(r"^/(customers/[^/]+/orders|orders/[^/]+)$")  # exact shapes only
+SESSION_PATH_RE = re.compile(
+    r"^/(customers/[^/]+/orders|orders/[^/]+"
+    # customer_web.router (/my): the customer's own returns. Exact shapes only, as above.
+    r"|my/(orders|notifications|returns)"
+    r"|my/returns/[^/]+(/(reason|condition|evidence|eligibility|slots|resolution|handoff))?)$")
 # O1: the supervisor console's static files (HTML, JS, CSS, no data). Its API calls still need the key.
 CONSOLE_UI = "/console-ui"
+# C1 to C4: the web pages' static files (the offline prototype at /web/, the live shop at /web/shop/).
+# No data is served here; the shop's API calls use the session cookie, and the demo bar the key.
+WEB_UI = "/web"
 
 
 class ApiKeyMiddleware:
@@ -70,7 +79,7 @@ class ApiKeyMiddleware:
         if path in OPEN_PATHS or path in SESSION_PATHS or SESSION_PATH_RE.match(path):
             await self.app(scope, receive, send)
             return
-        if path == CONSOLE_UI or path.startswith(CONSOLE_UI + "/"):
+        if path == CONSOLE_UI or path.startswith(CONSOLE_UI + "/") or path == WEB_UI or path.startswith(WEB_UI + "/"):
             await self.app(scope, receive, send)
             return
 
@@ -126,8 +135,10 @@ def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None,
     app.include_router(d3_router)
     app.include_router(audit_router)
     app.include_router(o1_router)
+    app.include_router(customer_web_router)
     app.include_router(o2_router)
     app.mount(CONSOLE_UI, StaticFiles(directory=str(CONSOLE_DIR), html=True), name="console-ui")
+    app.mount(WEB_UI, StaticFiles(directory=str(WEB_DIR), html=True), name="web")
 
     @app.get("/health")
     def health() -> dict[str, str]:
