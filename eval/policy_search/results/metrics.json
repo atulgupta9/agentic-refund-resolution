@@ -1,0 +1,7 @@
+{
+  "n": 15,
+  "pgvector_top1": 10,
+  "bm25_top1": 3,
+  "embedding_model": "text-embedding-3-small",
+  "dim": 1536
+}

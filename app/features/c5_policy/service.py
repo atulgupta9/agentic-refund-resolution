@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 import shutil
 import tempfile
 import threading
@@ -33,6 +34,7 @@ from typing import Any, Iterable, Optional
 from app.features.c5_policy.index import PolicyIndex, chunk_from_dict
 from app.features.c5_policy.pdf_ingest import parse_pdf
 from app.features.c5_policy.retrieval import citation_for
+from app.features.c5_policy.vector_store import VectorRanker, ranker_from_env
 from app.features.c5_policy.schema import (
     RETURN_WINDOW,
     DocType,
@@ -42,6 +44,8 @@ from app.features.c5_policy.schema import (
 )
 from app.features.d1_eligibility.active import get_active_policy, set_active_policy
 from app.features.d1_eligibility.policy_rules import Overlay
+
+log = logging.getLogger(__name__)
 
 POLICY_ROOT = Path(__file__).resolve().parents[3] / "data_policies_synthetic" / "policies"
 STARTUP_OVERLAYS = ("DIWALI-2026-FASHION",)
@@ -114,7 +118,10 @@ class PolicyService:
         pdf_root: Path = POLICY_ROOT,
         runtime_dir: Optional[Path] = None,
         startup_overlays: Iterable[str] = STARTUP_OVERLAYS,
+        ranker: Optional[VectorRanker] = None,
     ):
+        self.ranker = ranker  # None: BM25 (the default). See vector_store.py for pgvector.
+        self.last_sync: Optional[dict[str, Any]] = None
         self.pdf_root = Path(pdf_root).resolve()
         self.runtime = Path(runtime_dir or tempfile.mkdtemp(prefix="c5_policies_"))
         self._lock = threading.Lock()
@@ -192,7 +199,19 @@ class PolicyService:
                     overlays=tuple(to_d1_overlay(self.staged[o]) for o in ids),
                 )
             )
+        self._sync_vectors()
         return self.active()
+
+    def _sync_vectors(self) -> None:
+        """Best effort, after the swap: a failure never undoes an activation. Searches whose
+        clauses lack a vector fall back to BM25 until the next sync."""
+        if self.ranker is None:
+            return
+        try:
+            self.last_sync = {"ok": True, **self.ranker.sync(self.index.snapshot.chunks)}
+        except Exception as e:
+            log.warning("policy vector sync failed: %s", type(e).__name__)
+            self.last_sync = {"ok": False, "error": f"{type(e).__name__}: {e}"[:200]}
 
     def _write_overlays(self, ids: list[str]) -> None:
         folder = self.runtime / "overlays"
@@ -222,6 +241,9 @@ class PolicyService:
             "staged_overlays": sorted(self.staged),
             "d1_overlays": d1_ids,
             "in_sync_with_d1": d1_ids == self.live,
+            "ranker": ({"name": "pgvector", "embedding_model": self.ranker.embedder.model,
+                        "dim": self.ranker.embedder.dim, "last_sync": self.last_sync}
+                       if self.ranker else {"name": "bm25"}),
         }
 
     def search(
@@ -254,8 +276,13 @@ class PolicyService:
             "snapshot_id": snap.snapshot_id,
             "overlay_id": ov.version if ov else None,
             "window_clause": clause_json(window) if window else None,
-            "clauses": [clause_json(h.chunk, h.score) for h in snap.retrieve(question or "return", *args, k=k)],
         }
+        run = self.ranker.run() if self.ranker else None
+        out["clauses"] = [clause_json(h.chunk, h.score)
+                          for h in snap.retrieve(question or "return", *args, k=k, ranker=run)]
+        out["ranker"] = run.used if run else "bm25"
+        if run and run.fallback_reason:
+            out["ranker_fallback"] = run.fallback_reason
         if clause_id:
             hit = snap.clause(clause_id, *args)
             out["requested_clause"] = clause_json(hit.chunk) if hit else None
@@ -266,4 +293,4 @@ class PolicyService:
 
 @lru_cache(maxsize=1)
 def get_policy_service() -> PolicyService:
-    return PolicyService()
+    return PolicyService(ranker=ranker_from_env())

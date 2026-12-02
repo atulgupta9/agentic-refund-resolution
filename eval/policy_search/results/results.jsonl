@@ -1,0 +1,15 @@
+{"category": "Electronics", "question": "my phone screen came cracked in the box", "ok": ["RP-v3-DEF-01"], "pgvector": "CG-ELEC-01", "pgvector_ok": false, "bm25": "CG-ELEC-01", "bm25_ok": false}
+{"category": "Electronics", "question": "the laptop dies after a few months, can you fix it", "ok": ["WT-01"], "pgvector": "WT-01", "pgvector_ok": true, "bm25": "WT-01", "bm25_ok": true}
+{"category": "Electronics", "question": "I dropped it in water, will you repair it free", "ok": ["WT-02"], "pgvector": "WT-02", "pgvector_ok": true, "bm25": "CG-ELEC-01", "bm25_ok": false}
+{"category": "Electronics", "question": "how long after it arrives can I send it back", "ok": ["RP-v3-GEN-01", "RP-v3-WIN-ELEC-FP"], "pgvector": "RP-v3-DEF-01", "pgvector_ok": false, "bm25": "RP-v3-SER-01", "bm25_ok": false}
+{"category": "Electronics", "question": "can I get my money back on my card instead of a voucher", "ok": ["RP-v3-REF-01"], "pgvector": "RP-v3-REF-01", "pgvector_ok": true, "bm25": "RP-v3-GEN-01", "bm25_ok": false}
+{"category": "Fashion", "question": "I wore the shirt once, can I still give it back", "ok": ["RP-v3-CON-01"], "pgvector": "RP-v3-CON-01", "pgvector_ok": true, "bm25": "CG-FASH-01", "bm25_ok": false}
+{"category": "Fashion", "question": "I live in a small town, do I get extra days", "ok": ["RP-v3-REG-01"], "pgvector": "RP-v3-REG-01", "pgvector_ok": true, "bm25": "RP-v3-SER-01", "bm25_ok": false}
+{"category": "Fashion", "question": "the parcel came empty", "ok": ["RP-v3-DEF-01"], "pgvector": "RP-v3-DEF-01", "pgvector_ok": true, "bm25": "RP-v3-DEF-01", "bm25_ok": true}
+{"category": "Fashion", "question": "they sent me a different shirt from what I bought", "ok": ["RP-v3-DEF-01"], "pgvector": "CG-FASH-01", "pgvector_ok": false, "bm25": "RP-v3-REF-01", "bm25_ok": false}
+{"category": "Fashion", "question": "kapda pehen liya ek baar, wapas ho jayega?", "ok": ["RP-v3-CON-01"], "pgvector": "RP-v3-REF-01", "pgvector_ok": false, "bm25": "CG-FASH-01", "bm25_ok": false}
+{"category": "Beauty", "question": "I opened the cream and tried it, can I return it", "ok": ["RP-v3-BEA-01", "RP-v3-CON-01"], "pgvector": "RP-v3-WIN-BEAU-FP", "pgvector_ok": false, "bm25": "RP-v3-BEA-01", "bm25_ok": true}
+{"category": "Beauty", "question": "the lotion gave me a rash", "ok": ["CG-BEAU-01", "RP-v3-DEF-01"], "pgvector": "CG-BEAU-01", "pgvector_ok": true, "bm25": "WT-01", "bm25_ok": false}
+{"category": "Beauty", "question": "does make-up have any guarantee", "ok": ["WT-03"], "pgvector": "WT-03", "pgvector_ok": true, "bm25": "WT-02", "bm25_ok": false}
+{"category": "Home", "question": "I have sent back lots of things this quarter, is that a problem", "ok": ["RP-v3-SER-01"], "pgvector": "RP-v3-SER-01", "pgvector_ok": true, "bm25": "RP-v3-DEF-01", "bm25_ok": false}
+{"category": "Home", "question": "which rules apply, the ones from when I ordered or today", "ok": ["RP-v3-GEN-01"], "pgvector": "RP-v3-GEN-01", "pgvector_ok": true, "bm25": "RP-v3-DEF-01", "bm25_ok": false}
