@@ -1,6 +1,6 @@
 # Eval run: eval40 · target `graph`
 
-Run at 2026-12-01T12:31:34+00:00 · 40 cases · wall time 1.8 s
+Run at 2026-12-02T05:17:09+00:00 · 40 cases · wall time 1.1 s
 
 ## Targets
 
@@ -22,8 +22,9 @@ Run at 2026-12-01T12:31:34+00:00 · 40 cases · wall time 1.8 s
 - Abuse catch rate: 57.1% (4/7; 95% CI 25.1%–84.2%) vs historical baseline 0.0% (0/7; 95% CI 0.0%–35.4%)
 - Money calls at the payments boundary: 18 (7 above INR 5,000, all after a supervisor approval)
 - Mock payments state cross-check: mock recorded 18 refunds+credits; spy saw 18 calls (match)
+- Policy conflicts from the C5 knowledge step: 0 of 40
 - Errors: none
-- Latency per case: p50 6.0 ms, p95 8.9 ms, max 83.1 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
+- Latency per case: p50 5.7 ms, p95 7.9 ms, max 70.1 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
 
 ## Mismatches
 
