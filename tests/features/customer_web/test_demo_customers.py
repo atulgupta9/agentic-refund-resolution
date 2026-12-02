@@ -59,9 +59,10 @@ def test_arjun_laptop_waits_for_a_supervisor(wired):
     ("ORD-010504", "item_missing", "unopened"),            # and a missing-item claim
 ])
 def test_vikram_repeat_returner_always_goes_to_a_specialist(wired, order_id, chip, condition):
-    """7 returns in 90 days: never auto-decided, eligible or not (risk is checked first)."""
+    """11 returns in 90 days: never auto-decided, eligible or not (risk is checked first)."""
     _, done = journey(signed_in("CUST-09003"), order_id, chip, condition)
     assert done["status"] == "pending_risk", done["status_tag"]
+    assert wired.store.get(done["case_id"]).risk.band == "high"          # history alone scores high
     assert wired.mock.state()["refunds"] == 0
 
 

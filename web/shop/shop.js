@@ -17,7 +17,7 @@ const DEMO_CUSTOMERS = [
   { id: 'CUST-01284', name: 'Riya Sharma', note: 'All journeys: shirt (auto refund), phone (approval), cookware, serum, earbuds in transit' },
   { id: 'CUST-09001', name: 'Kabir Singh', note: 'Happy path: running shoes, auto refund under ₹5,000' },
   { id: 'CUST-09002', name: 'Arjun Mehta', note: 'Supervisor approval: ₹54,999 laptop' },
-  { id: 'CUST-09003', name: 'Vikram Rao', note: 'Fraud review: 7 returns in 90 days, always goes to a specialist' },
+  { id: 'CUST-09003', name: 'Vikram Rao', note: 'Fraud review: 11 returns in 90 days, high risk, always a specialist' },
   { id: 'CUST-09004', name: 'Neha Iyer', note: 'Refusals: opened night cream, dinner set past its window' },
 ];
 let demoKey = '';                                                     // memory only
