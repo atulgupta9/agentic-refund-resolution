@@ -18,7 +18,7 @@ services. The offline prototype is still at `web/index.html` (also served at `/w
 4. Open <http://localhost:8000/web/shop/> and choose a demo customer:
    - **Riya Sharma** (CUST-01284): all journeys (shirt auto refund, phone approval, cookware, serum, earbuds in transit)
    - **Kabir Singh** (CUST-09001): happy path, running shoes, auto refund
-   - **Arjun Mehta** (CUST-09002): ₹54,999 laptop, supervisor approval
+   - **Arjun Mehta** (CUST-09002): ₹54,999 laptop, supervisor approval; earbuds ordered 1 Dec for the live sale
    - **Vikram Rao** (CUST-09003): 7 returns in 90 days, always a specialist review (fraud routing)
    - **Neha Iyer** (CUST-09004): refusals (opened night cream, dinner set past its window)
 
@@ -31,8 +31,13 @@ services. The offline prototype is still at `web/index.html` (also served at `/w
   The case graph runs on the server.
 - **C3:** status tags, the notification bell, and "Talk to a person". Staff read the summary in the
   console.
-- **C4:** the demo bar's payment-timeout toggle and reset. They need `APP_API_KEY`, pasted once
-  and kept in the tab's memory only. "Supervisor console" opens `/console-ui/`.
+- **C4:** the demo bar's payment-timeout toggle (always visible), **Policy** menu and reset. They need
+  `APP_API_KEY`, pasted once and kept in the tab's memory only. "Supervisor console" opens
+  `/console-ui/`; "Side by side" opens `/web/demo/`, the shop and the console in one tab.
+- **Curveball, live (C5-02, C5-04):** Policy → "Start electronics sale" loads ELEC-30D (30-day returns
+  on Electronics ordered 1–7 Dec, example dates) without a restart; "Upload a bad policy file" shows the
+  rejection reasons while the last good set keeps serving; "End the sale" rolls back. Sign in as
+  **Arjun Mehta**: his earbuds (ordered 1 Dec) go from a 7-day to a 30-day window with a "Sale" badge.
 
 All customer calls go to `/my/*` with the session cookie; the browser never holds the API key for them.
 

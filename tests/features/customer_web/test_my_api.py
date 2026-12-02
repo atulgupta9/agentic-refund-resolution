@@ -154,3 +154,11 @@ def test_ask_answers_with_the_facts_and_needs_a_session(me, wired):
     assert body["facts"].startswith("Return started") and body["policy"] is None and body["offer_person"]
     assert TestClient(app).post(f"/my/returns/{cid}/ask", json={"question": "x"}).status_code == 401
     assert me.post(f"/my/returns/{cid}/ask", json={"question": ""}).status_code == 422
+
+
+def test_side_by_side_view_and_policy_controls_are_served(wired):
+    c = TestClient(app)
+    page = c.get("/web/demo/")
+    assert page.status_code == 200 and 'src="/web/shop/"' in page.text and 'src="/console-ui/"' in page.text
+    shop = c.get("/web/shop/").text
+    assert 'data-policy="sale-on"' in shop and 'data-policy="bad"' in shop and 'id="inject"' in shop
