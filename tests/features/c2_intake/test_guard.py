@@ -31,6 +31,9 @@ def test_personal_data_is_masked(text, secret, tag):
     "size bahut chhota hai, fit nahi ho raha", "product kharab nikla, on hi nahi ho raha",
     "Size XL is too small, doesn't fit", "Product stopped working after 11 days",
     "डिब्बा खाली था, सामान नहीं मिला", "Colour is different from the photos",
+    # customers type order ids, return ids, SKUs and model numbers; none of them is personal data
+    "order ORD-004912 arrived broken", "return RET-004912 status?", "model WH-1000XM5 stopped working",
+    "SKU-ELEC-0042 is faulty", "size 42 too small",
 ])
 def test_reason_words_are_not_mistaken_for_names(text):
     assert mask_text(text) == text

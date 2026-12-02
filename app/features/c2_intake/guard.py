@@ -30,6 +30,10 @@ ID_ENTITIES = ("PHONE_NUMBER", "EMAIL_ADDRESS", "CREDIT_CARD", "IBAN_CODE", "IP_
                "IN_PAN", "IN_AADHAAR", "IN_PASSPORT", "IN_VOTER")
 ENTITIES = ID_ENTITIES + ("PERSON",)
 _NAME_WORD = re.compile(r"^[A-Z][a-z]+$")
+# Presidio's Indian ID recognizers have catch-all patterns scored 0.01 that match order ids, SKUs and
+# model numbers (ORD-004912, WH-1000XM5). Real hits score far higher: a PAN 0.45, a phone 0.4 or more,
+# a card or email 1.0. redact() catches the exact PAN, Aadhaar and card formats first anyway.
+MIN_SCORE = 0.3
 _SPACY_LABELS_IGNORED = ("CARDINAL", "DATE", "EVENT", "FAC", "GPE", "LANGUAGE", "LAW", "LOC", "MONEY", "NORP",
                          "ORDINAL", "ORG", "PERCENT", "PRODUCT", "QUANTITY", "TIME", "WORK_OF_ART")
 
@@ -83,7 +87,8 @@ def mask_text(text: str) -> str:
 
     out = redact(text)
     analyzer, anonymizer = _engines()
-    results = [r for r in analyzer.analyze(out, language="en", entities=list(ENTITIES)) if _keep(out, r)]
+    results = [r for r in analyzer.analyze(out, language="en", entities=list(ENTITIES), score_threshold=MIN_SCORE)
+               if _keep(out, r)]
     if not results:
         return out
     ops = {e: OperatorConfig("replace", {"new_value": f"[REDACTED:{e.lower()}]"}) for e in ENTITIES}
