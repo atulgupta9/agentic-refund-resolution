@@ -49,10 +49,12 @@ Outputs are in `eval/results/<set>_<target>/`: `metrics.json`, `results.jsonl` (
 Other measures, full set:
 
 - Clause quoted, policy version by order date and window days: 100% each (1800/1800).
+- Policy index (C5) on its own: right version, clause and overlay for all 1,800 returns (`tests/features/c5_policy/test_policy_index.py::test_all_1800_returns_get_version_clause_and_overlay`). The bad sample overlay is rejected for all four reasons (missing precedence, end before start, unknown category, window outside 1–90 days), and the live policy set is unchanged (`test_bad_overlay_rejected_for_every_reason`).
+- Every case trace now includes the C5 knowledge step ("Policy clause": the clause text and the policy set ID). It is in the graph runs (`eval/results/eval40_graph/results.jsonl`, the full graph run) and in `eval/results/demo_scenarios/results.json`. The rules-only runs call D1 alone, so they have no trace steps.
 - Route matches `expected_route`: 99.6% (1793/1800). The 7 differences are explained in §5.1.
 - Auto-approved with no person (narrower than the headline): 70.8% of all genuine returns (1225/1730; CI 68.6–72.9%), or 83.2% of eligible genuine returns (1225/1472). The slide shows both (§7).
 - Genuine eligible returns that waited for a person (risk review or approval above the limit): 16.8% (247/1472). These are slower, not refused.
-- Per-case latency in-process, with the mocks on localhost, full set over three runs: p50 19.0–19.7 ms, p95 26.5–27.2 ms. An earlier run on a different machine showed about 6 ms. **This is not the load-test number.**
+- Per-case latency in-process, with the mocks on localhost, full set: p95 between 12 ms and 27 ms depending on the machine (p50 7–20 ms). The committed `metrics.json` has the latest run. **This is not the load-test number.**
 
 ## 3. Metric definitions
 

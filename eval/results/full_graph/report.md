@@ -1,6 +1,6 @@
 # Eval run: full · target `graph`
 
-Run at 2026-12-01T09:52:02+00:00 · 1800 cases · wall time 46.2 s
+Run at 2026-12-01T12:31:36+00:00 · 1800 cases · wall time 19.8 s
 
 ## Targets
 
@@ -23,7 +23,7 @@ Run at 2026-12-01T09:52:02+00:00 · 1800 cases · wall time 46.2 s
 - Money calls at the payments boundary: 994 (86 above INR 5,000, all after a supervisor approval)
 - Mock payments state cross-check: mock recorded 994 refunds+credits; spy saw 994 calls (match)
 - Errors: none
-- Latency per case: p50 19.0 ms, p95 26.7 ms, max 120.0 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
+- Latency per case: p50 7.1 ms, p95 12.0 ms, max 152.9 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
 
 ## Mismatches
 
