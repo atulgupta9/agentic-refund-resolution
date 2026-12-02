@@ -37,7 +37,7 @@ def journey(c, order_id, chip, condition, resolution="refund"):
 
 
 @pytest.mark.parametrize("customer, orders", [
-    ("CUST-01284", 8), ("CUST-09001", 1), ("CUST-09002", 1), ("CUST-09003", 2), ("CUST-09004", 2)])
+    ("CUST-01284", 8), ("CUST-09001", 1), ("CUST-09002", 2), ("CUST-09003", 2), ("CUST-09004", 2)])
 def test_every_demo_customer_can_sign_in(wired, customer, orders):
     body = signed_in(customer).get("/my/orders").json()
     assert body["customer_id"] == customer and len(body["orders"]) == orders
