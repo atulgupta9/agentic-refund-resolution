@@ -1,0 +1,11 @@
+/* Small additions for the live shop page; everything else is the prototype's CSS. */
+#proto a.pbtn{text-decoration:none;display:inline-flex;align-items:center}
+#proto .keyrow{gap:8px;padding-top:6px;color:#A9D6D1;font-size:13px;flex-wrap:wrap}
+#proto .keyrow input{padding:4px 8px;border-radius:6px;border:1px solid #3b6b66;background:#0f2a27;color:#fff;min-width:220px}
+.signin{max-width:460px;margin:48px auto;padding:24px}
+.signin h1{margin:0 0 8px}
+.signin p{color:var(--muted)}
+.signin .btn{margin-top:12px}
+.err{color:#b42318;margin-top:8px}
+.bell-empty{padding:12px;color:var(--muted)}
+#proto .keyrow[hidden]{display:none}
