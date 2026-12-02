@@ -71,7 +71,7 @@ groups:
         annotations:
           threshold: "0.05"
           threshold_unit: "USD per conversation (and > 2x the 7-day average)"
-          why: "A case needs at most a few small LLM calls (intake, reply); 5 cents means a loop or a model change."
+          why: "Placeholder: no LLM call is in the case path yet. Set from real cost once the LLM intake runs; 5 cents assumes a few small calls per case."
           summary: "LLM cost per return conversation spiked"
           runbook: "docs/G2_Retail_Runbook.md"
 
@@ -88,6 +88,6 @@ groups:
         annotations:
           threshold: "24"
           threshold_unit: "hours since loaded_at (or in_sync_with_d1 is false)"
-          why: "Policy overlays change at most daily; older than a day means the feed stopped. Out of sync means C5 quotes one set while D1 decides on another."
+          why: "Assumes a daily policy refresh job (it does not exist yet: loaded_at moves only on start or activate, so today a process up > 24 h fires this with no fault). Out of sync means C5 quotes one set while D1 decides on another."
           summary: "Policy snapshot is older than 24 h or C5 and D1 are out of sync"
           runbook: "docs/G2_Retail_Runbook.md"

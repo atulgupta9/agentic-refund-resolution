@@ -96,62 +96,64 @@ def _num(v: Any) -> Optional[float]:
         return None
 
 
-def _load_test_numbers(folder: Path) -> tuple[Optional[float], Optional[float], Optional[str]]:
-    """(p95 seconds, error rate, file used) from a load-test folder. Unknown layout gives Nones.
+def _metrics_json_numbers(mj: Path) -> tuple[Optional[float], Optional[float]]:
+    """(p95 seconds, error rate) from a load-test metrics.json: latency_ms.p95 or p95_ms; error_rate,
+    or failures/requests counts. Unknown keys give None."""
+    m = json.loads(mj.read_text(encoding="utf-8"))
+    lat = m.get("latency_ms") if isinstance(m.get("latency_ms"), dict) else {}
+    p95_ms = _num(lat.get("p95")) if lat else None
+    if p95_ms is None:
+        p95_ms = _num(m.get("p95_ms"))
+    err = _num(m.get("error_rate"))
+    if err is None:
+        reqs = _num(m.get("requests") or m.get("num_requests") or m.get("n_requests"))
+        fails = _num(m.get("failures") or m.get("num_failures") or m.get("n_failures"))
+        if fails is None and isinstance(m.get("errors"), list):
+            fails = float(len(m["errors"]))
+        if reqs and fails is not None:
+            err = fails / reqs
+    return (p95_ms / 1000 if p95_ms is not None else None), err
 
-    Reads metrics.json (latency_ms.p95 or p95_ms; error_rate, or failures/requests counts), else a
-    locust *_stats.csv "Aggregated" row ("95%" in ms, "Request Count", "Failure Count").
+
+def _locust_numbers(f: Path) -> tuple[Optional[float], Optional[float]]:
+    """(p95 seconds, error rate) from a locust *_stats.csv.
+
+    Error rate from real HTTP rows only: CONV rows are whole conversations timed by the locustfile,
+    and locust's Aggregated row counts them again as requests. p95 is the worst row (endpoint or
+    conversation), so no slow path hides in an average.
     """
-    mj = folder / "metrics.json"
-    if mj.exists():
-        m = json.loads(mj.read_text(encoding="utf-8"))
-        lat = m.get("latency_ms") if isinstance(m.get("latency_ms"), dict) else {}
-        p95_ms = _num(lat.get("p95")) if lat else None
-        if p95_ms is None:
-            p95_ms = _num(m.get("p95_ms"))
-        err = _num(m.get("error_rate"))
-        if err is None:
-            reqs = _num(m.get("requests") or m.get("num_requests") or m.get("n_requests"))
-            fails = _num(m.get("failures") or m.get("num_failures") or m.get("n_failures"))
-            if fails is None and isinstance(m.get("errors"), list):
-                fails = float(len(m["errors"]))
-            if reqs and fails is not None:
-                err = fails / reqs
-        return (p95_ms / 1000 if p95_ms is not None else None), err, mj.name
-    for f in sorted(folder.glob("*_stats.csv")):
-        with f.open(encoding="utf-8") as fh:
-            rows = [r for r in csv.DictReader(fh) if r.get("Name") != "Aggregated"]
-        # Error rate from real HTTP rows only: CONV rows are whole conversations timed by the
-        # locustfile, and the Aggregated row counts them again as requests.
-        http = [r for r in rows if r.get("Type") != "CONV"]
-        reqs = sum(_num(r.get("Request Count")) or 0 for r in http)
-        fails = sum(_num(r.get("Failure Count")) or 0 for r in http)
-        # p95: the worst row (endpoint or conversation), so no slow path hides in an average.
-        p95s = [p for p in (_num(r.get("95%")) for r in rows) if p is not None]
-        if not rows:
-            continue
-        return ((max(p95s) / 1000) if p95s else None), (fails / reqs if reqs else None), f.name
-    return None, None, None
+    with f.open(encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r.get("Name") != "Aggregated"]
+    http = [r for r in rows if r.get("Type") != "CONV"]
+    reqs = sum(_num(r.get("Request Count")) or 0 for r in http)
+    fails = sum(_num(r.get("Failure Count")) or 0 for r in http)
+    p95s = [p for p in (_num(r.get("95%")) for r in rows) if p is not None]
+    return ((max(p95s) / 1000) if p95s else None), (fails / reqs if reqs else None)
 
 
 def from_load_test(folder: Path, th: dict[str, float]) -> list[Check]:
-    src = str(folder.relative_to(ROOT))
-    if not folder.exists():
-        return [Check("ReturnsApiLatencyP95High", "NO DATA", "no load test results yet", src)]
-    p95_s, err, used = _load_test_numbers(folder)
-    if used:
-        src = f"{src}/{used}"
+    """One error-rate and one latency line per load-test result file (x1, x5, ...)."""
+    base = str(folder.relative_to(ROOT))
+    files = [folder / "metrics.json"] if (folder / "metrics.json").exists() else []
+    files += sorted(folder.glob("*_stats.csv")) if folder.exists() else []
+    if not files:
+        return [Check("ReturnsApiLatencyP95High", "NO DATA", "no load test results yet", base)]
     out = []
-    if err is None:
-        out.append(Check("ReturnsApiErrorRateHigh", "NO DATA", "no error count found", src))
-    else:
-        out.append(Check("ReturnsApiErrorRateHigh", _status(err, th["ReturnsApiErrorRateHigh"]),
-                         f"error rate {err:.2%} vs > {th['ReturnsApiErrorRateHigh']:.0%}", src))
-    if p95_s is None:
-        out.append(Check("ReturnsApiLatencyP95High", "NO DATA", "no p95 found", src))
-    else:
-        out.append(Check("ReturnsApiLatencyP95High", _status(p95_s, th["ReturnsApiLatencyP95High"]),
-                         f"p95 {p95_s:.3f} s (worst endpoint or conversation) vs > {th['ReturnsApiLatencyP95High']:g} s", src))
+    for f in files:
+        src = f"{base}/{f.name}"
+        csv_file = f.suffix == ".csv"
+        p95_s, err = _locust_numbers(f) if csv_file else _metrics_json_numbers(f)
+        if err is None:
+            out.append(Check("ReturnsApiErrorRateHigh", "NO DATA", "no error count found", src))
+        else:
+            out.append(Check("ReturnsApiErrorRateHigh", _status(err, th["ReturnsApiErrorRateHigh"]),
+                             f"error rate {err:.2%} vs > {th['ReturnsApiErrorRateHigh']:.0%}", src))
+        if p95_s is None:
+            out.append(Check("ReturnsApiLatencyP95High", "NO DATA", "no p95 found", src))
+        else:
+            note = " (worst endpoint or conversation)" if csv_file else ""
+            out.append(Check("ReturnsApiLatencyP95High", _status(p95_s, th["ReturnsApiLatencyP95High"]),
+                             f"p95 {p95_s:.3f} s{note} vs > {th['ReturnsApiLatencyP95High']:g} s", src))
     return out
 
 
@@ -209,7 +211,7 @@ def run(api_url: Optional[str] = None) -> list[Check]:
         try:
             checks.append(policy_check(fetch_policy_http(api_url), th, src))
         except Exception as e:  # noqa: BLE001 - an unreachable API is reported, not raised
-            checks.append(Check("PolicyFeedStale", "NO DATA", f"API not reachable: {type(e).__name__}: {e}", src))
+            checks.append(Check("PolicyFeedStale", "NO DATA", f"policy check failed: {type(e).__name__}: {e}", src))
     else:
         src = "GET /policies/active, in-process app (loaded_at is always fresh here; the sync half is the real check)"
         checks.append(policy_check(fetch_policy_in_process(), th, src))

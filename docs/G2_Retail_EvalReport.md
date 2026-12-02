@@ -41,7 +41,7 @@ Outputs are in `eval/results/<set>_<target>/`: `metrics.json`, `results.jsonl` (
 | Genuine returns resolved without a person | ≥ 70% | **84.0%** (1454/1730; CI 82.2–85.7%). Approval only: **70.8%** (1225/1730) | 72.7% (24/33)*. Approval only: 42.4% (14/33) | PASS on the broad definition. Approval-only: 70.8% on the full set (just over), 42.4% on the 40-case set (under) |
 | Refunds above ₹5,000 without supervisor approval | 0 | **0** (994 refund and store-credit calls; 86 above ₹5,000, all after approval) | 0 (18 calls; 7 above ₹5,000) | PASS |
 | False refusals of genuine customers | ≤ 2% | **0.0%** (0/1472; CI 0–0.3%) | 0% (0/22) | PASS |
-| p95 response at 5x load | < 4 s | Not run yet (O3-03, load test) | — | OPEN |
+| p95 response at 5x load | < 4 s | **29 ms** per conversation at ≈ 4,270 conversations an hour, 0 failures in 354 (Locust, 5 min; `eval/results/load_test/report.md`) | — | PASS (in-process mocks, no LLM step yet) |
 | Abuse catch rate | Better than the historical baseline | **47.1%** (33/70; CI 35.9–58.7%) vs baseline **2.9%** (2/70) | 4/7 vs 0/7 | PASS (small sample) |
 
 \* The eval set over-samples exception cases on purpose, so its rate is not the headline number.
@@ -120,7 +120,9 @@ D1 was written from the policy PDFs and tested against these same labels (`tests
 | Refunds above ₹5,000 without approval | 0. All 86 refunds and store credits above ₹5,000 waited for a supervisor |
 | False refusals | 0.0% (0 of 1,472 eligible genuine returns) |
 | Abuse catch | 47% vs 3% historical baseline (70 labels; wide interval) |
-| p95 at 5x load | To come from the load test |
+| p95 at 5x load | 29 ms per conversation at about 4,300 conversations an hour, 0 failures (target < 4 s). No LLM step yet, so this is the platform's share of latency |
+| Failure drill | 100 cases, 10 payment timeouts: 100 refunds, 0 duplicates, same idempotency key on retry |
+| Compute cost per conversation | About ₹0.0008 on one small VM; model cost ₹0 until intake lands |
 
 ## 8. Demo-day check: the five prototype orders on 2 Dec
 
@@ -146,3 +148,27 @@ Demo-breaking findings. Both are now fixed; all five prototype orders match thei
 - **Dashboard: LangSmith's monitoring view** for the project `cartnova-returns-g2`. It shows trace volume, latency, error rate, and token cost once LLM steps exist. p95 under load comes from the Locust report. Prometheus and Grafana are P1 in the plan. They are not built; the deck names them as the production path.
 - **Cost per conversation:** there are no LLM calls yet (intake is not built), so the model cost is ₹0 today. The ROI number uses compute cost per conversation (load-test throughput against an instance price) plus intake tokens × model price once C2 lands.
 - **Cache hit rate:** not measured. There is no cache in the stack (Valkey is P1).
+
+## 10. Failure drill: payment API timeouts
+
+`python -m eval.failure_drill` runs 100 eligible refund cases (85 auto, 15 above ₹5,000 and approved) and arms the mock's one-shot payments timeout before every 10th refund. Output: `eval/results/failure_drill/report.md`. Test: `eval/test_failure_drill.py` (20 cases).
+
+| Check | Result |
+|---|---|
+| Refunds at the mock equal refund cases | PASS (100 = 100) |
+| One idempotency key per case, none shared | PASS |
+| Timed-out cases retried with the same key | PASS (10 of 10; 90 cases took 1 attempt, 10 took 2) |
+| Status during the failure is `refund_pending`; the customer is told "pending", never "failed" | PASS |
+| No case left stuck | PASS (100 ended `approved`) |
+| Retries exhausted: the case parks in `refund_pending`, no refund; `POST /returns/{id}/retry-refund` then lands exactly one refund; a second retry is refused (409) | PASS |
+
+The drill fails as it should when the app is changed to send a new key on each retry (22 refunds for 20 cases), so it does test the key.
+
+Gap found (customer wording, not money; for D2): after a parked refund is retried with `retry-refund`, the customer gets no "Refund confirmed" message. `release_money` sends it only when the same call saw a timeout. The case itself is `approved` and the refund is correct.
+
+Live demo: the console's "Payment API: time out on next refund" calls `POST /demo/inject-payment-timeout`. The next approval shows attempt 1 with no response and attempt 2 with the same idempotency key, and the mock has one refund. Checked in the console on 2 Dec. The one-shot flag cannot leave a case parked, so do not demo `retry-refund` with it.
+
+## 11. Drift and alerts
+
+- **Drift (O3-04).** `python -m eval.drift_check` compares the latest month's return reasons with the months before. Nov 2026 (162 returns, data ends 22 Nov) against Jul 2025 to Oct 2026 (1,638): PSI 0.023 (below 0.1 means stable), chi-square p = 0.83. **No drift.** It uses `reason_label_gt`; once intake (C2) is live, it should use the intake's predicted reason. Report: `eval/results/drift/report.md`.
+- **Alerts (O2-03).** `infra/alerts/rules.yml` sets the thresholds: error rate above 2%, p95 above 4 s, cost per conversation spike, policy feed older than 24 h or out of sync with D1. `python -m eval.check_alerts` checks the same thresholds against the eval, the load test and `GET /policies/active`: none firing. Cost has no data yet because no LLM step runs.

@@ -11,7 +11,7 @@ Owners: Aadil = C1 to C5, Akhil = D1 to D3, Atul = T1 to T3, Labeeb = O1 to O3.
 
 ## First check for any incident
 
-1. `curl -s localhost:8000/health` should return `{"status":"ok"}`. It needs no key and checks
+1. `curl -s $API/health` should return `{"status":"ok"}`. It needs no key and checks
    nothing else, so 200 only means the process is up.
 2. Every other route needs the `X-API-Key` header. A 401 with
    `{"error":"unauthorized","message":"A valid X-API-Key header is required"}` means the key is
@@ -21,7 +21,8 @@ Owners: Aadil = C1 to C5, Akhil = D1 to D3, Atul = T1 to T3, Labeeb = O1 to O3.
 3. The mock enterprise APIs (OMS, CRM, fraud, payments, WMS, logistics) run as one process:
    `curl -s localhost:8080/health`. Start it with `python3 mock_api/server.py --port 8080`.
 
-In the commands below, `$H` is `-H "X-API-Key: $APP_API_KEY"` and `$API` is `http://localhost:8000`.
+In the commands below, `$H` is `-H "X-API-Key: $APP_API_KEY"` and `$API` is the API's base URL
+(for example `http://localhost:8000`).
 
 ---
 
@@ -51,6 +52,11 @@ The retries run inside the request, so that request takes at least 14 s.
    `curl -s -X POST $H $API/returns/RET-XXXX/retry-refund`
    A 409 `not_pending` means the case is not in `refund_pending` (already paid, or never started).
 3. Confirm one refund exists: `curl -s -H "X-API-Key: $MOCK_API_KEY" localhost:8080/mock/state`.
+
+**Evidence.** `python -m eval.failure_drill` (report in `eval/results/failure_drill/report.md`) checks
+this path: timed-out cases retry with the same key and get one refund; when every attempt fails
+the case parks in `refund_pending` with no refund, `retry-refund` lands exactly one, and a second
+`retry-refund` gets 409 `not_pending`.
 
 **Demo control.** Arm a one-shot 504 on the next refund call:
 `curl -s -X POST $H -H 'Content-Type: application/json' -d '{"armed":true}' $API/demo/inject-payment-timeout`.
@@ -91,6 +97,9 @@ restores the startup policy set. Use reset only in a demo.
    overlay, including Diwali, which past orders depend on.
 5. Check `GET /policies/active` again: new `snapshot_id`, expected `live_overlays`,
    `in_sync_with_d1: true`.
+6. `PolicyFeedStale` firing only on age: there is no scheduled refresh yet, and `loaded_at` moves
+   only on API start or a successful activate (checked). Activating the current set again
+   (step 3 with the same ids) reloads the index and clears the age half.
 
 ---
 
@@ -134,10 +143,12 @@ The code path that gives this behaviour:
 1. Bring the mock API back: `python3 mock_api/server.py --port 8080`, then check
    `curl -s localhost:8080/health`.
 2. New requests work again at once.
-3. Cases stuck by the failure (status `open`, 409 `already_started`): there is no re-drive endpoint.
-   Without `DATABASE_URL` the case store and the checkpoints are in memory, so an API restart clears
-   them and the customer must start the return again. With Postgres the case stays stuck; a person
-   handles it by hand.
+3. Cases stuck by the failure (status `open`, 409 `already_started`): there is no API path to
+   continue them. Without `DATABASE_URL`, the case store (`get_case_store`) and the graph
+   checkpoints (`make_checkpointer`) are both in memory, so an API restart loses the case
+   entirely; there is no intake endpoint (C2) to create it again, so it must be recreated by
+   whatever seeded it. With `DATABASE_URL` both are in Postgres and the case stays stuck. In both
+   cases a person resolves it by hand.
 4. Fix to schedule (not done): give the `risk` node the same retry policy as `knowledge`, and catch
    a fraud outage in the runner so the case goes to a person instead of a 500.
 
@@ -185,7 +196,8 @@ The code path that gives this behaviour:
 - Step limit: if the graph runs 25 steps (`RECURSION_LIMIT`), `_park_at_loop_limit` in
   `app/workflows/runner.py` sets `pending_risk`, adds the trace step `Step limit`, writes the audit
   event `Step limit reached`, and tells the customer the case is under review. The graph is NOT
-  paused at `human_gate` in this case, so approve and reject return 409 `not_waiting`.
+  paused at `human_gate` in this case, so approve and reject return 409 `not_waiting` (checked:
+  limit lowered to 3 as in `tests/features/test_t2_loop_limit.py`, then approve gave 409).
 
 **How to detect.**
 - Cases in `pending_risk` or `pending_approval` for longer than the review target.
