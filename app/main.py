@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hmac
 import os
+import re
 from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Optional
@@ -42,6 +43,10 @@ CONSOLE_DIR = Path(__file__).resolve().parent.parent / "web" / "console"
 
 # Paths that need no key. Liveness only, with no secrets (S-01).
 OPEN_PATHS = frozenset({"/health"})
+# Browser routes: authenticated by the customer session cookie (c1_orders.router), not the API key.
+# The route itself checks the session, so the key never has to reach the browser.
+SESSION_PATHS = frozenset({"/session"})
+SESSION_PATH_RE = re.compile(r"^/(customers/[^/]+/orders|orders/[^/]+)$")  # exact shapes only
 # O1: the supervisor console's static files (HTML, JS, CSS, no data). Its API calls still need the key.
 CONSOLE_UI = "/console-ui"
 
@@ -54,10 +59,11 @@ class ApiKeyMiddleware:
         self._state = state
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope["path"] in OPEN_PATHS:
+        path = scope["path"]
+        if scope["type"] != "http" or path in OPEN_PATHS or path in SESSION_PATHS or SESSION_PATH_RE.match(path):
             await self.app(scope, receive, send)
             return
-        if scope["path"] == CONSOLE_UI or scope["path"].startswith(CONSOLE_UI + "/"):
+        if path == CONSOLE_UI or path.startswith(CONSOLE_UI + "/"):
             await self.app(scope, receive, send)
             return
 
@@ -80,7 +86,8 @@ class ApiKeyMiddleware:
         await self.app(scope, receive, send)
 
 
-def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None) -> FastAPI:
+def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None,
+              session_secret: Optional[str] = None) -> FastAPI:
     install_log_redaction()
     disable_if_no_key()  # once at startup: LangSmith off unless a key is set
 
@@ -97,6 +104,7 @@ def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None) 
     app = FastAPI(title="CartNova Returns & Refund Agent", version="0.1.0", lifespan=lifespan)
     app.state.api_key = api_key
     app.state.audit_store = audit_store
+    app.state.session_secret = session_secret
     app.add_middleware(ApiKeyMiddleware, state=app.state)
 
     app.include_router(c1_router)
@@ -123,4 +131,5 @@ def _audit_store_from_env() -> Optional[AuditStore]:
     return AuditStore(url) if url else None
 
 
-app = build_app(os.environ.get("APP_API_KEY"), audit_store=_audit_store_from_env())
+app = build_app(os.environ.get("APP_API_KEY"), audit_store=_audit_store_from_env(),
+                session_secret=os.environ.get("APP_SESSION_SECRET"))

@@ -10,22 +10,26 @@ from app.features.c5_policy.service import PolicyService, get_policy_service
 from app.features.d1_eligibility.active import get_active_policy
 from app.main import app
 from app.shared.deps import get_oms
-from tests.features.conftest import KEY, _find_order
+from tests.features.conftest import _find_order
 
 CUST = "CUST-01284"   # the prototype's demo customer (mock demo overlay)
+OTHER = "CUST-00001"  # another demo customer, for the ownership checks
 AS_OF = "2026-11-30"  # the prototype's "today"
+SECRET = "test-session-secret"
 
 
 @pytest.fixture
 def client(env, tmp_path):
-    previous_key = app.state.api_key
-    app.state.api_key = KEY
+    previous_secret = app.state.session_secret
+    app.state.session_secret = SECRET
     svc = PolicyService(runtime_dir=tmp_path / "policies")
     app.dependency_overrides[get_policy_service] = lambda: svc
     app.dependency_overrides[get_oms] = lambda: env.services.oms
-    yield TestClient(app, headers={"X-API-Key": KEY})
+    c = TestClient(app)
+    assert c.post("/session", json={"customer_id": CUST}).status_code == 201   # browser sign-in
+    yield c
     app.dependency_overrides.clear()
-    app.state.api_key = previous_key
+    app.state.session_secret = previous_secret
 
 
 def orders_by_id(client, as_of=AS_OF):
@@ -92,9 +96,50 @@ def test_diwali_order_shows_the_sale_window():
 
 
 def test_unknown_customer_and_order_are_404(client):
-    assert client.get("/customers/CUST-NOPE/orders").status_code == 404
+    assert client.post("/session", json={"customer_id": "CUST-NOPE"}).status_code == 404
     assert client.get("/orders/ORD-NOPE").status_code == 404
 
 
-def test_orders_need_the_api_key(client):
-    assert TestClient(app).get(f"/customers/{CUST}/orders").status_code == 401
+def test_orders_need_a_session_not_the_api_key():
+    c = TestClient(app)
+    assert c.get(f"/customers/{CUST}/orders").status_code == 401
+    assert c.get("/orders/ORD-004912").status_code == 401
+
+
+def test_session_cookie_is_httponly_and_signed(env):
+    previous = app.state.session_secret
+    app.state.session_secret = SECRET
+    app.dependency_overrides[get_oms] = lambda: env.services.oms
+    try:
+        r = TestClient(app).post("/session", json={"customer_id": CUST})
+        cookie = r.headers["set-cookie"].lower()
+        assert "httponly" in cookie and "samesite=strict" in cookie
+        tampered = "x" + r.cookies["cn_session"][1:]
+        assert TestClient(app, cookies={"cn_session": tampered}).get(f"/customers/{CUST}/orders").status_code == 401
+    finally:
+        app.dependency_overrides.clear()
+        app.state.session_secret = previous
+
+
+def test_session_is_refused_without_a_secret(env):
+    previous = app.state.session_secret
+    app.state.session_secret = None
+    app.dependency_overrides[get_oms] = lambda: env.services.oms
+    try:
+        assert TestClient(app).post("/session", json={"customer_id": CUST}).status_code == 503
+        assert TestClient(app).get(f"/customers/{CUST}/orders").status_code == 401
+    finally:
+        app.dependency_overrides.clear()
+        app.state.session_secret = previous
+
+
+def test_a_customer_cannot_read_another_customers_orders(client):
+    assert client.get(f"/customers/{OTHER}/orders").status_code == 404
+    other_order = _find_order(lambda r: r["customer_id"] == OTHER)["order_id"]
+    assert client.get(f"/orders/{other_order}").status_code == 404   # same 404 as a missing order
+
+
+def test_sign_out_clears_the_session(client):
+    assert client.delete("/session").status_code == 204
+    client.cookies.clear()
+    assert client.get(f"/customers/{CUST}/orders").status_code == 401
