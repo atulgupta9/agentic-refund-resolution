@@ -1,7 +1,7 @@
 """C2-01 intake: the OpenAI model turns the customer's reason text into a typed reason code.
 
-Before every call (ADR-1): the injection check refuses the text, and redaction masks card numbers,
-Aadhaar, PAN and secrets (Presidio masking is C2-02). The model's answer is constrained to the
+Before every call (ADR-1) the text goes through guard.guard_text: the injection check refuses it,
+or personal data is masked. The model's answer is constrained to the
 reason codes by a strict JSON schema and checked again in code. Anything that is not a valid code
 (an API error, a timeout, no key, a bad answer) gives no code: the customer picks a chip instead.
 The model never guesses for the customer, and `reason_label_gt` is never read here.
@@ -19,9 +19,8 @@ from typing import Any, Literal, Optional
 
 import yaml
 
+from app.features.c2_intake.guard import guard_text
 from app.features.c2_intake.reasons import REASON_CODES
-from app.features.t2_guardrails.injection import check_injection
-from app.shared.redaction import redact
 
 log = logging.getLogger(__name__)
 
@@ -109,10 +108,10 @@ class ReasonClassifier:
             return self._result(None, "fallback", detail="empty text")
         if len(text) > MAX_TEXT:
             return self._result(None, "fallback", detail=f"text longer than {MAX_TEXT} characters")
-        check = check_injection(text, "chat")
-        if not check.allowed:
-            return self._result(None, "refused", flags=check.flags, detail="injection check refused the text")
-        masked = redact(text)
+        g = guard_text(text, "chat")
+        if not g.allowed:
+            return self._result(None, "refused", flags=g.flags, detail="injection check refused the text")
+        masked = g.text
         if self.client is None:
             return self._result(None, "fallback", detail="no OpenAI client configured (OPENAI_API_KEY unset)")
         try:
