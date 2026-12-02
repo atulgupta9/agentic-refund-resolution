@@ -167,7 +167,8 @@ function outcomeCard(c) {
   if (r && r.type) rows.push(['Resolution', r.type + (r.amount != null && r.type !== 'exchange' ? ' · ' + inr(r.amount) : '')]);
   if (lg && lg.mode) rows.push([lg.mode === 'store' ? 'Store drop' : 'Pickup', (lg.state || 'pending') + (lg.drop_code ? ' · code ' + lg.drop_code : '')]);
   const quote = e && e.text ? `<div class="quote">“${esc(e.text)}” <code>${esc(e.citation || e.clause)}</code></div>` : '';
-  return `<div class="rcard ${tone}"><div class="rh">${ic(tone === 'ok' ? 'check' : tone === 'bad' ? 'x' : 'clock', 18)}${esc(t.text)}</div><div class="rb">${quote}<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div></div>`;
+  const notes = (c.notes || []).map(n => `<p class="note">${ic('info', 14)} ${esc(n)}</p>`).join('');
+  return `<div class="rcard ${tone}"><div class="rh">${ic(tone === 'ok' ? 'check' : tone === 'bad' ? 'x' : 'clock', 18)}${esc(t.text)}</div><div class="rb">${notes}${quote}<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div></div>`;
 }
 
 async function openChat(orderId) {
@@ -284,7 +285,17 @@ async function runFlow(tok) {
   const done = await my('POST', `/returns/${V.caseId}/resolution`, { type: rs.v, slot_id: sl.v }); guard(tok);
   V.typing = false; V.lastStatus = done.status;
   await bot(outcomeCard(done), { wide: true });
-  await loadNotifs(); rerenderHeader();
+  await loadNotifs(); rerenderHeader(); syncTimeoutToggle();
+}
+
+/* The timeout is one-shot: once a refund used it, the mock disarms it. Show the real state. */
+async function syncTimeoutToggle() {
+  if (!demoKey) return;
+  try {
+    const st = await call('GET', '/demo/state', undefined, { key: demoKey });
+    const sel = $('#inject');
+    if (!st.payments_timeout_armed && sel.value === 'timeout') { sel.value = 'normal'; toast('The one-shot payment timeout was used: back to Normal.'); }
+  } catch (e) { /* the toggle is cosmetic; the server state is what counts */ }
 }
 
 /* The reviewer asked for one more photo (console: request evidence). */
@@ -317,7 +328,7 @@ async function poll() {
     } else if (V.view === 'chat' && V.caseId && V.lastStatus && WAITING.includes(V.lastStatus)) {
       const tok = V.flow, cv = await my('GET', `/returns/${V.caseId}`);
       if (tok !== V.flow || cv.status === V.lastStatus) return;
-      V.lastStatus = cv.status; await loadNotifs(); rerenderHeader();
+      V.lastStatus = cv.status; await loadNotifs(); rerenderHeader(); syncTimeoutToggle();
       push('sys', 'Update on your return');
       push('bot', outcomeCard(cv), { wide: true });
       if (cv.status === 'evidence') evidenceRequested(tok).catch(e => { if (e !== 'abort') console.error(e); });

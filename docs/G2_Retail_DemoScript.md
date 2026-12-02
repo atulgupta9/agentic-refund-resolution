@@ -82,8 +82,10 @@ the rehearsal's traces; in the demo, open the newest run.
 > **Say:** "A broken file never goes live: missing precedence, a window of -30, reversed dates, an unknown category, all caught. The sale keeps running."
 
 4. **Payment API → Time out on next refund.**
-5. Earbuds **ORD-010507** → **Return / Claim refund** → **Changed my mind** → **Unopened and sealed** → eligible under the sale → **Refund ₹2,999** → slot → **Confirm return**.
-   → *Return approved. Refund of ₹2,999 initiated.*, quoting the **sale's** clause `[sale_overlay ELEC-30D-EXAMPLE §OV-ELEC-30D-EXAMPLE]`.
+5. Earbuds **ORD-010507** → **Return / Claim refund** → **Changed my mind** (not "Defective": the sale is about change of mind) → **Unopened and sealed** → eligible under the sale → **Refund ₹2,999** → slot → **Confirm return**.
+   → *Return approved. Refund of ₹2,999 initiated.*, quoting the **sale's** clause `[sale_overlay ELEC-30D-EXAMPLE §OV-ELEC-30D-EXAMPLE]`,
+   with the note *"Our payments partner didn't respond at first. We retried automatically, and your refund went through once."*
+   The **Payment API** toggle switches itself back to **Normal** (one-shot).
 6. Console → **RET-010507** → trace: *Payments · refund attempt 1 · no response* → *Refund pending* → *Payments · refund attempt 2*.
 
 > **Say:** "The payments API timed out. We retried with backoff and the same idempotency key, so the customer was refunded exactly once. In the full drill, 1 in 10 calls timed out across 100 cases: 0 lost, 0 duplicated. If retries run out, the case stays 'refund pending' and the customer is told so, never 'failed'."

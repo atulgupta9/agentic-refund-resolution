@@ -60,8 +60,19 @@ def status_tag(case: Case) -> dict[str, str]:
     return {"tone": "ok", "text": "Return closed."}
 
 
+RETRY_NOTE = ("Our payments partner didn't respond at first. We retried automatically, and your refund "
+              "went through once. Nothing was charged twice.")
+
+
+def payment_retried(case: Case) -> bool:
+    """A refund or credit call got no response and was retried (D2's trace), customer-safe as a yes/no."""
+    return any(t.title.startswith("Payments ·") and "attempt" in t.title and t.detail.startswith("no response")
+               for t in case.trace)
+
+
 def customer_view(case: Case) -> dict[str, Any]:
     e, lg = case.eligibility, case.logistics
+    notes = [RETRY_NOTE] if payment_retried(case) and case.status in (CaseStatus.APPROVED, CaseStatus.CLOSED) else []
     return {
         "case_id": case.id, "order_id": case.order_id, "status": case.status.value,
         "status_tag": status_tag(case), "created_at": case.created_at.isoformat(),
@@ -75,6 +86,7 @@ def customer_view(case: Case) -> dict[str, Any]:
         "resolution": case.resolution.model_dump() if case.resolution else None,
         "logistics": ({"mode": lg.mode, "state": lg.state, "pickup_id": lg.pickup_id, "drop_code": lg.drop_code}
                       if lg else None),
+        "notes": notes,
     }
 
 

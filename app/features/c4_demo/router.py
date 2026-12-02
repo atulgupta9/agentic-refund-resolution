@@ -67,6 +67,9 @@ class MockControlClient(MockClient):
     def reset(self) -> dict[str, Any]:
         return self._request("POST", "/mock/reset")
 
+    def state(self) -> dict[str, Any]:
+        return self._request("GET", "/mock/state")
+
 
 @lru_cache(maxsize=1)
 def get_mock_control() -> MockControlClient:
@@ -89,6 +92,16 @@ def inject_payment_timeout(req: TimeoutRequest, ctl: MockControlClient = Depends
     except MockApiError as e:
         raise _mock_error(e)
     return {"payments_timeout_armed": req.armed, "mock_state": state}
+
+
+@router.get("/demo/state")
+def demo_state(ctl: MockControlClient = Depends(get_mock_control)) -> dict:
+    """Whether the one-shot payments timeout is still armed (it disarms itself once used)."""
+    try:
+        state = ctl.state()
+    except MockApiError as e:
+        raise _mock_error(e)
+    return {"payments_timeout_armed": bool(state.get("payments_timeout_armed"))}
 
 
 @router.post("/demo/reset")
