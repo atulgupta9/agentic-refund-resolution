@@ -162,8 +162,6 @@ Demo-breaking findings. Both are now fixed; all five prototype orders match thei
 | No case left stuck | PASS (100 ended `approved`) |
 | Retries exhausted: the case parks in `refund_pending`, no refund; `POST /returns/{id}/retry-refund` then lands exactly one refund; a second retry is refused (409) | PASS |
 
-The drill fails as it should when the app is changed to send a new key on each retry (22 refunds for 20 cases), so it does test the key.
-
 Gap found (customer wording, not money; for D2): after a parked refund is retried with `retry-refund`, the customer gets no "Refund confirmed" message. `release_money` sends it only when the same call saw a timeout. The case itself is `approved` and the refund is correct.
 
 Live demo: the console's "Payment API: time out on next refund" calls `POST /demo/inject-payment-timeout`. The next approval shows attempt 1 with no response and attempt 2 with the same idempotency key, and the mock has one refund. Checked in the console on 2 Dec. The one-shot flag cannot leave a case parked, so do not demo `retry-refund` with it.

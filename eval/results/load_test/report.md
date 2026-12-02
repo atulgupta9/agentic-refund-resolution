@@ -18,7 +18,7 @@ Run on 2 Dec 2026 on an Apple M4 Pro laptop. The setup was one uvicorn worker, t
 
 | Request | 5x p50 | 5x p95 | 5x p99 | 1x p95 |
 |---|---:|---:|---:|---:|
-| GET /returns/{id}/eligibility | 7 | 10 | 13 | 11 |
+| GET /returns/{id}/eligibility | 8 | 10 | 13 | 11 |
 | POST /returns/{id}/resolution | 14 | 19 | 23 | 19 |
 | POST /returns/{id}/approve | 7 | 10 | 10 | 8 |
 | **Whole conversation** | **22** | **29** | **34** | **31** |

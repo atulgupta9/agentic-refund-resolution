@@ -123,6 +123,25 @@ def case_view(case_id: str, runner: CaseRunner = Depends(get_runner)) -> dict:
     }
 
 
+def _keep_evidence_requests(runner: CaseRunner, before: Optional[Case], after: Case) -> None:
+    """An evidence request is written to the stored case while the graph is paused. On resume the
+    graph saves its own copy of the case, which does not have that line, so put it back."""
+    if before is None:
+        return
+    asked = [t for t in before.trace if t.actor == Actor.HUMAN and t.title == "Evidence requested"]
+    missing = [t for t in asked if t not in after.trace]
+    if not missing:
+        return
+
+    def merge(stored: Optional[Case]) -> Optional[Case]:
+        if stored is None:
+            return None
+        stored.trace = sorted(stored.trace + [t for t in missing if t not in stored.trace], key=lambda t: t.t)
+        return stored
+
+    runner.services.store.update(after.id, merge)
+
+
 class DecisionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")  # no amount field, on purpose
 
@@ -134,10 +153,12 @@ class DecisionRequest(BaseModel):
 @router.post("/console/cases/{case_id}/decision")
 def decide(case_id: str, body: DecisionRequest, runner: CaseRunner = Depends(get_runner)) -> dict:
     if body.decision in ("approve", "reject"):
+        before = runner.services.store.get(case_id)
         try:
             case = runner.resume(case_id, {"decision": body.decision, "by": body.by, "reason": body.reason})
         except RunnerError as e:
             raise runner_error(e) from None
+        _keep_evidence_requests(runner, before, case)
         return case_view(case.id, runner)
 
     # request_evidence: the graph stays paused at the human gate.

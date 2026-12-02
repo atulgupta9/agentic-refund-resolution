@@ -79,6 +79,8 @@ def test_request_evidence_keeps_the_case_paused_then_approve_still_works(pricey)
     assert client.get("/console/queue").json()["kpis"]["evidence_requested"] == 1
     c = client.post("/console/cases/RET-9001/decision", json={"decision": "approve", "by": "SUP-1"}).json()
     assert c["summary"]["status"] == "approved"
+    titles = [t["title"] for t in c["trace"]]
+    assert "Evidence requested" in titles and titles.index("Evidence requested") < titles.index("Supervisor approved")
 
 
 def test_console_never_takes_an_amount(pricey):
