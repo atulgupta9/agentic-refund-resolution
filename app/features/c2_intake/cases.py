@@ -111,6 +111,9 @@ def set_condition(case_id: str, body: ConditionRequest, store: CaseStore = Depen
     symptom = None
     if body.symptom and body.symptom.strip():
         g = guard_text(body.symptom.strip(), "evidence")
+        if g.blocked_by == "masking_unavailable":
+            raise HTTPException(503, {"error": "masking_unavailable",
+                                      "message": "The symptom cannot be saved right now; please try again"})
         if not g.allowed:
             add_trace(case, Actor.CODE, "Symptom refused", f"injection check: {', '.join(g.flags)}")
             audit(case.id, "CODE", "Symptom refused", ",".join(g.flags))

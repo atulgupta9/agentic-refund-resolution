@@ -2,7 +2,7 @@
 
 Prompt `intake_reason v1.0.0`, model `gpt-5-mini`. Answer key: `reason_label_gt` in returns.csv (never given to the model).
 
-**Accuracy: 142/144 (99%)**. No code (chips shown): 0. Latency p50 1.67 s, p95 2.24 s.
+**Accuracy: 142/144 (99%)**. No code (chips shown): 0. Latency p50 1.51 s, p95 3.55 s.
 
 | Label | Correct |
 |---|---|

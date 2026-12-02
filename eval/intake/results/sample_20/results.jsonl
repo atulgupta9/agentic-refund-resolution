@@ -1,20 +1,20 @@
-{"text": "अब ज़रूरत नहीं है, वापस करना है", "label": "changed_mind", "language": "hi", "rows": 11, "predicted": "changed_mind", "source": "llm", "detail": "", "correct": true, "latency_s": 1.76}
-{"text": "product kharab nikla, on hi nahi ho raha", "label": "defective_damaged", "language": "hinglish", "rows": 22, "predicted": "defective_damaged", "source": "llm", "detail": "", "correct": true, "latency_s": 1.63}
-{"text": "box khali tha, item nahi mila", "label": "item_missing", "language": "hinglish", "rows": 3, "predicted": "item_missing", "source": "llm", "detail": "", "correct": true, "latency_s": 1.66}
-{"text": "delivery bahut late hui, ab nahi chahiye", "label": "late_delivery", "language": "hinglish", "rows": 7, "predicted": "late_delivery", "source": "llm", "detail": "", "correct": true, "latency_s": 1.89}
-{"text": "फोटो से अलग दिख रहा है, रंग अलग है", "label": "not_as_described", "language": "hi", "rows": 14, "predicted": "not_as_described", "source": "llm", "detail": "", "correct": true, "latency_s": 1.91}
-{"text": "return karna hai", "label": "other", "language": "hinglish", "rows": 10, "predicted": "other", "source": "llm", "detail": "", "correct": true, "latency_s": 1.58}
-{"text": "साइज़ छोटा है, फिट नहीं हो रहा", "label": "size_fit", "language": "hi", "rows": 12, "predicted": "size_fit", "source": "llm", "detail": "", "correct": true, "latency_s": 1.54}
-{"text": "galat item aaya hai, maine kuch aur order kiya tha", "label": "wrong_item", "language": "hinglish", "rows": 11, "predicted": "wrong_item", "source": "llm", "detail": "", "correct": true, "latency_s": 1.39}
-{"text": "bought by mistake, please take it back", "label": "changed_mind", "language": "en", "rows": 8, "predicted": "changed_mind", "source": "llm", "detail": "", "correct": true, "latency_s": 1.36}
+{"text": "अब ज़रूरत नहीं है, वापस करना है", "label": "changed_mind", "language": "hi", "rows": 11, "predicted": "changed_mind", "source": "llm", "detail": "", "correct": true, "latency_s": 4.24}
+{"text": "product kharab nikla, on hi nahi ho raha", "label": "defective_damaged", "language": "hinglish", "rows": 22, "predicted": "defective_damaged", "source": "llm", "detail": "", "correct": true, "latency_s": 4.4}
+{"text": "box khali tha, item nahi mila", "label": "item_missing", "language": "hinglish", "rows": 3, "predicted": "item_missing", "source": "llm", "detail": "", "correct": true, "latency_s": 4.42}
+{"text": "delivery bahut late hui, ab nahi chahiye", "label": "late_delivery", "language": "hinglish", "rows": 7, "predicted": "late_delivery", "source": "llm", "detail": "", "correct": true, "latency_s": 4.33}
+{"text": "फोटो से अलग दिख रहा है, रंग अलग है", "label": "not_as_described", "language": "hi", "rows": 14, "predicted": "not_as_described", "source": "llm", "detail": "", "correct": true, "latency_s": 4.36}
+{"text": "return karna hai", "label": "other", "language": "hinglish", "rows": 10, "predicted": "other", "source": "llm", "detail": "", "correct": true, "latency_s": 4.22}
+{"text": "साइज़ छोटा है, फिट नहीं हो रहा", "label": "size_fit", "language": "hi", "rows": 12, "predicted": "size_fit", "source": "llm", "detail": "", "correct": true, "latency_s": 4.29}
+{"text": "galat item aaya hai, maine kuch aur order kiya tha", "label": "wrong_item", "language": "hinglish", "rows": 11, "predicted": "wrong_item", "source": "llm", "detail": "", "correct": true, "latency_s": 4.35}
+{"text": "bought by mistake, please take it back", "label": "changed_mind", "language": "en", "rows": 8, "predicted": "changed_mind", "source": "llm", "detail": "", "correct": true, "latency_s": 1.39}
 {"text": "Product stopped working after 4 days", "label": "defective_damaged", "language": "en", "rows": 4, "predicted": "defective_damaged", "source": "llm", "detail": "", "correct": true, "latency_s": 1.29}
-{"text": "parcel was light, product not inside", "label": "item_missing", "language": "en", "rows": 2, "predicted": "item_missing", "source": "llm", "detail": "", "correct": true, "latency_s": 1.64}
-{"text": "Took 6 days to arrive, want a refund", "label": "late_delivery", "language": "en", "rows": 2, "predicted": "late_delivery", "source": "llm", "detail": "", "correct": true, "latency_s": 1.32}
-{"text": "quality is much lower than shown", "label": "not_as_described", "language": "en", "rows": 7, "predicted": "not_as_described", "source": "llm", "detail": "", "correct": true, "latency_s": 1.29}
-{"text": "need help returning, see order", "label": "other", "language": "en", "rows": 5, "predicted": "other", "source": "llm", "detail": "", "correct": true, "latency_s": 1.2}
-{"text": "Not comfortable, size runs small", "label": "size_fit", "language": "en", "rows": 72, "predicted": "size_fit", "source": "llm", "detail": "", "correct": true, "latency_s": 1.35}
-{"text": "You sent the wrong item, I ordered a different one", "label": "wrong_item", "language": "en", "rows": 40, "predicted": "wrong_item", "source": "llm", "detail": "", "correct": true, "latency_s": 1.6}
-{"text": "Found a better price elsewhere, want to return", "label": "changed_mind", "language": "en", "rows": 32, "predicted": "changed_mind", "source": "llm", "detail": "", "correct": true, "latency_s": 1.37}
-{"text": "arrived with a broken screen/part, please refund", "label": "defective_damaged", "language": "en", "rows": 10, "predicted": "defective_damaged", "source": "llm", "detail": "", "correct": true, "latency_s": 1.31}
-{"text": "Item missing from the package, only the box and papers", "label": "item_missing", "language": "en", "rows": 10, "predicted": "item_missing", "source": "llm", "detail": "", "correct": true, "latency_s": 1.64}
-{"text": "took 11 days to arrive, want a refund", "label": "late_delivery", "language": "en", "rows": 1, "predicted": "late_delivery", "source": "llm", "detail": "", "correct": true, "latency_s": 1.31}
+{"text": "parcel was light, product not inside", "label": "item_missing", "language": "en", "rows": 2, "predicted": "item_missing", "source": "llm", "detail": "", "correct": true, "latency_s": 1.41}
+{"text": "Took 6 days to arrive, want a refund", "label": "late_delivery", "language": "en", "rows": 2, "predicted": "late_delivery", "source": "llm", "detail": "", "correct": true, "latency_s": 1.34}
+{"text": "quality is much lower than shown", "label": "not_as_described", "language": "en", "rows": 7, "predicted": "not_as_described", "source": "llm", "detail": "", "correct": true, "latency_s": 1.4}
+{"text": "need help returning, see order", "label": "other", "language": "en", "rows": 5, "predicted": "other", "source": "llm", "detail": "", "correct": true, "latency_s": 1.31}
+{"text": "Not comfortable, size runs small", "label": "size_fit", "language": "en", "rows": 72, "predicted": "size_fit", "source": "llm", "detail": "", "correct": true, "latency_s": 1.76}
+{"text": "You sent the wrong item, I ordered a different one", "label": "wrong_item", "language": "en", "rows": 40, "predicted": "wrong_item", "source": "llm", "detail": "", "correct": true, "latency_s": 1.55}
+{"text": "Found a better price elsewhere, want to return", "label": "changed_mind", "language": "en", "rows": 32, "predicted": "changed_mind", "source": "llm", "detail": "", "correct": true, "latency_s": 1.3}
+{"text": "arrived with a broken screen/part, please refund", "label": "defective_damaged", "language": "en", "rows": 10, "predicted": "defective_damaged", "source": "llm", "detail": "", "correct": true, "latency_s": 1.67}
+{"text": "Item missing from the package, only the box and papers", "label": "item_missing", "language": "en", "rows": 10, "predicted": "item_missing", "source": "llm", "detail": "", "correct": true, "latency_s": 1.28}
+{"text": "took 11 days to arrive, want a refund", "label": "late_delivery", "language": "en", "rows": 1, "predicted": "late_delivery", "source": "llm", "detail": "", "correct": true, "latency_s": 1.5}

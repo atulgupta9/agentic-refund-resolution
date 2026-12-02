@@ -109,6 +109,8 @@ class ReasonClassifier:
         if len(text) > MAX_TEXT:
             return self._result(None, "fallback", detail=f"text longer than {MAX_TEXT} characters")
         g = guard_text(text, "chat")
+        if g.blocked_by == "masking_unavailable":
+            return self._result(None, "fallback", detail="PII masking unavailable, so the text was not sent")
         if not g.allowed:
             return self._result(None, "refused", flags=g.flags, detail="injection check refused the text")
         masked = g.text
