@@ -54,4 +54,19 @@ Headless Chromium against the live API and mock (2 Dec 2026):
 - The timeout drill: the refund times out, retries and is approved, with exactly one refund at the mock.
 - At phone width there is no horizontal scroll.
 
+Second run (same day, after the demo customers, evidence upload, refresh, reset and follow-up answers):
+- The picker lists 5 customers. Vikram (7 returns in 90 days) goes to a specialist. When the supervisor
+  requested evidence, the open chat updated by itself and took the photo.
+- Kabir's shoes were auto-refunded. "When will I get the refund?" got the facts plus a grounded answer:
+  the policy states no timing, quoted with its citation, and a person is suggested.
+- A refund-pending reply shows the pending message with no "failed" wording (D2-04 on the page).
+- "Reset demo" cleared the demo returns, and the shoes could be returned again.
+
 Screenshots are in `docs/evidence/G2_Retail_C*_shop_*.png`.
+
+## Follow-up questions
+
+Text typed after a return is finished goes to `POST /my/returns/{id}/ask`. The facts (status, amount,
+pickup) come from the case. The policy part comes from the model (`prompts/case_question/v1.yaml`) and is
+shown only if its quote is verbatim from a clause in force, it cites that clause, and every number in it
+is in the clause or the facts. Otherwise the customer gets the facts and an offer of a person.
