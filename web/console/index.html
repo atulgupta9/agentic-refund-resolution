@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CartNova Supervisor Console</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<header class="top">
+  <strong>CartNova</strong><span class="sub">Supervisor console · synthetic data</span>
+  <span class="grow"></span>
+  <label class="who">Signed in as <input id="by" value="SUP-DEMO" aria-label="Supervisor id" size="10"></label>
+  <button id="seed" class="ghost" title="Create the four demo returns for CUST-01284 (intake is not built yet)">Load demo returns</button>
+  <select id="inject" aria-label="Payment API">
+    <option value="normal">Payment API: normal</option>
+    <option value="timeout">Payment API: time out on next refund</option>
+  </select>
+  <button id="refresh" class="ghost">Refresh</button>
+</header>
+
+<section id="login" class="card login" hidden>
+  <h2>Connect to the API</h2>
+  <p>Paste the API key (<code>APP_API_KEY</code>). It stays in this browser tab only and is sent as the <code>X-API-Key</code> header.</p>
+  <form id="keyForm"><input id="key" type="password" autocomplete="off" placeholder="API key" required> <button>Connect</button></form>
+  <p id="loginErr" class="err"></p>
+</section>
+
+<main id="main" hidden>
+  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+  <div class="cols">
+    <section class="card">
+      <h2>Waiting for a person</h2>
+      <table><thead><tr><th>Case</th><th>Why</th><th>Item</th><th class="num">Amount</th><th>Risk</th></tr></thead><tbody id="queue"></tbody></table>
+      <p id="queueEmpty" class="muted" hidden>Nothing is waiting. Press "Load demo returns" to create the demo cases.</p>
+      <h2 class="mt">Decided</h2>
+      <table><thead><tr><th>Case</th><th>Status</th><th>Item</th><th class="num">Amount</th><th>By</th></tr></thead><tbody id="decided"></tbody></table>
+    </section>
+    <section class="card" id="caseView"><p class="muted">Select a case to see its summary, policy basis, risk signals and trace.</p></section>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+<script src="console.js"></script>
+</body>
+</html>

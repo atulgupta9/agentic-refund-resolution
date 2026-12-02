@@ -1,0 +1,4727 @@
+{
+  "n": 100,
+  "every": 10,
+  "backoff": [
+    2.0,
+    4.0,
+    8.0
+  ],
+  "max_attempts": 4,
+  "attempts_histogram": {
+    "1": 90,
+    "2": 10
+  },
+  "mock_final_state": {
+    "payments_timeout_armed": false,
+    "refunds": 102,
+    "credits": 0,
+    "exchanges": 0,
+    "pickups": 0,
+    "restock_records": 102,
+    "orders": 10000,
+    "customers": 3200,
+    "returns": 1800,
+    "overlay_loaded": true
+  },
+  "checks": [
+    {
+      "check": "No crash or HTTP error",
+      "pass": true,
+      "detail": "all 100 cases returned 200"
+    },
+    {
+      "check": "Every selected case reached the refund step",
+      "pass": true,
+      "detail": "100 of 100"
+    },
+    {
+      "check": "Mock refund count == refund cases",
+      "pass": true,
+      "detail": "mock refunds 100, refund cases 100"
+    },
+    {
+      "check": "One idempotency key per case, none shared",
+      "pass": true,
+      "detail": "100 distinct keys for 100 cases; cases with >1 key: []; shared keys: []"
+    },
+    {
+      "check": "One refund id per case, none shared",
+      "pass": true,
+      "detail": "100 distinct refund ids; cases with >1: []; shared: []"
+    },
+    {
+      "check": "Timed-out cases retried with the SAME key",
+      "pass": true,
+      "detail": "10 of 10 injected cases: attempt 1 got 504, attempt 2 replayed the first refund with the same key"
+    },
+    {
+      "check": "No retry where no timeout was injected",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "check": "Status during the failure is refund_pending",
+      "pass": true,
+      "detail": "statuses seen mid-failure: ['refund_pending']"
+    },
+    {
+      "check": "Customer wording says pending, never failed",
+      "pass": true,
+      "detail": "customer got 'Refund pending' during every failure; no 'fail' in notifications, trace lines or the pending texts"
+    },
+    {
+      "check": "No case left stuck",
+      "pass": true,
+      "detail": "all 100 refund cases ended approved"
+    },
+    {
+      "check": "Timeout flag never leaked to the next case",
+      "pass": true,
+      "detail": "flag cleared every time"
+    },
+    {
+      "check": "[client_outage_every_attempt] No crash while retries run out",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "check": "[client_outage_every_attempt] All attempts used, then parked in refund_pending",
+      "pass": true,
+      "detail": "status refund_pending, 4 attempts (expected 4), waits [2.0, 4.0, 8.0] s"
+    },
+    {
+      "check": "[client_outage_every_attempt] Refunds at the mock while parked = 0 (no refund made)",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "check": "[client_outage_every_attempt] Customer told pending, never failed",
+      "pass": true,
+      "detail": "status mid-failure ['refund_pending']; notifications ['Return RET-1800 approved. Refund pending']"
+    },
+    {
+      "check": "[client_outage_every_attempt] retry-refund lands exactly one refund",
+      "pass": true,
+      "detail": "HTTP 200, status approved, mock refunds for this case 1"
+    },
+    {
+      "check": "[client_outage_every_attempt] Second retry-refund refused, still one refund",
+      "pass": true,
+      "detail": "HTTP 409 not_pending, mock refunds 1"
+    },
+    {
+      "check": "[client_outage_every_attempt] Same idempotency key throughout",
+      "pass": true,
+      "detail": "['RET-1800-refund']"
+    },
+    {
+      "check": "[mock_timeout_then_client_outage] No crash while retries run out",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "check": "[mock_timeout_then_client_outage] All attempts used, then parked in refund_pending",
+      "pass": true,
+      "detail": "status refund_pending, 4 attempts (expected 4), waits [2.0, 4.0, 8.0] s"
+    },
+    {
+      "check": "[mock_timeout_then_client_outage] Refunds at the mock while parked = 1 (lost response)",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "check": "[mock_timeout_then_client_outage] Customer told pending, never failed",
+      "pass": true,
+      "detail": "status mid-failure ['refund_pending']; notifications ['Return RET-1799 approved. Refund pending']"
+    },
+    {
+      "check": "[mock_timeout_then_client_outage] retry-refund lands exactly one refund",
+      "pass": true,
+      "detail": "HTTP 200, status approved, mock refunds for this case 1"
+    },
+    {
+      "check": "[mock_timeout_then_client_outage] Second retry-refund refused, still one refund",
+      "pass": true,
+      "detail": "HTTP 409 not_pending, mock refunds 1"
+    },
+    {
+      "check": "[mock_timeout_then_client_outage] Same idempotency key throughout",
+      "pass": true,
+      "detail": "['RET-1799-refund']"
+    }
+  ],
+  "pass": true,
+  "observations": [
+    "RET-1800, RET-1799: after retry-refund the case is `approved`, but the customer got no \"Refund confirmed\" notification. The last message they have is \"Refund pending\". Cause: `CaseRunner.retry_money` starts a fresh `release_money` call, which only sends the confirmation when it saw a timeout itself (`pending_announced`). Repro: park a refund (all attempts time out), clear the outage, `POST /returns/{id}/retry-refund`, then read the customer's notifications. App code not changed."
+  ],
+  "main": {
+    "rows": [
+      {
+        "pos": 1,
+        "case_id": "RET-0002",
+        "amount_inr": 409,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0002-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D4A611DF91"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹409 (not taken from the request)",
+          "RFD-D4A611DF91 · ₹409 · Idempotency-Key RET-0002-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 2,
+        "case_id": "RET-0003",
+        "amount_inr": 509,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0003-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-B08CD6E9DD"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 3 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹509 (not taken from the request)",
+          "RFD-B08CD6E9DD · ₹509 · Idempotency-Key RET-0003-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 3,
+        "case_id": "RET-0007",
+        "amount_inr": 1179,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0007-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-0C09C618F7"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,179 (not taken from the request)",
+          "RFD-0C09C618F7 · ₹1,179 · Idempotency-Key RET-0007-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 4,
+        "case_id": "RET-0008",
+        "amount_inr": 2789,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0008-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-3C8D58EF26"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-FP · policy v1 · day 3 of 15",
+          "[return_policy v1 §RP-v1-WIN-FOOT-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,789 (not taken from the request)",
+          "RFD-3C8D58EF26 · ₹2,789 · Idempotency-Key RET-0008-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 5,
+        "case_id": "RET-0004",
+        "amount_inr": 59959,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0004-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-35DC483146"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0004 is awaiting approval",
+          "Return RET-0004 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-MP · policy v1 · day 4 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-MP] · policy set 06389275fd05",
+          "band medium · 1 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹59,959 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹59,959 (not taken from the request)",
+          "RFD-35DC483146 · ₹59,959 · Idempotency-Key RET-0004-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 6,
+        "case_id": "RET-0009",
+        "amount_inr": 2289,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0009-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-58A4D3B91A"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,289 (not taken from the request)",
+          "RFD-58A4D3B91A · ₹2,289 · Idempotency-Key RET-0009-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 7,
+        "case_id": "RET-0011",
+        "amount_inr": 2969,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0011-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-8E9C6A51C4"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FOOT-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,969 (not taken from the request)",
+          "RFD-8E9C6A51C4 · ₹2,969 · Idempotency-Key RET-0011-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 8,
+        "case_id": "RET-0013",
+        "amount_inr": 1919,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0013-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-5B9874919C"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 5 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,919 (not taken from the request)",
+          "RFD-5B9874919C · ₹1,919 · Idempotency-Key RET-0013-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 9,
+        "case_id": "RET-0017",
+        "amount_inr": 2459,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0017-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-CC7880A7EA"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 3 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,459 (not taken from the request)",
+          "RFD-CC7880A7EA · ₹2,459 · Idempotency-Key RET-0017-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 10,
+        "case_id": "RET-0005",
+        "amount_inr": 5159,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0005-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-7E65BA8A6D"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Your refund request RET-0005 is awaiting approval",
+          "Return RET-0005 approved by our team",
+          "Return RET-0005 approved. Refund pending"
+        ],
+        "notifications": [
+          "Your refund request RET-0005 is awaiting approval",
+          "Return RET-0005 approved by our team",
+          "Return RET-0005 approved. Refund pending",
+          "Refund of ₹5,159 confirmed for RET-0005"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 1 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹5,159 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹5,159 (not taken from the request)",
+          "no response · Idempotency-Key RET-0005-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-7E65BA8A6D · ₹5,159 · Idempotency-Key RET-0005-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 11,
+        "case_id": "RET-0018",
+        "amount_inr": 1799,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0018-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-ED19E9DFD7"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-HOME-FP · policy v1 · day 2 of 10",
+          "[return_policy v1 §RP-v1-WIN-HOME-FP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,799 (not taken from the request)",
+          "RFD-ED19E9DFD7 · ₹1,799 · Idempotency-Key RET-0018-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 12,
+        "case_id": "RET-0021",
+        "amount_inr": 1919,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0021-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-2ABF842D60"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-FP · policy v1 · day 4 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,919 (not taken from the request)",
+          "RFD-2ABF842D60 · ₹1,919 · Idempotency-Key RET-0021-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 13,
+        "case_id": "RET-0022",
+        "amount_inr": 1939,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0022-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-27C3979841"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-FP · policy v1 · day 3 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-FP] · policy set 06389275fd05",
+          "band low · 7 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,939 (not taken from the request)",
+          "RFD-27C3979841 · ₹1,939 · Idempotency-Key RET-0022-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 14,
+        "case_id": "RET-0023",
+        "amount_inr": 249,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0023-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-910F81B3C1"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 4 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹249 (not taken from the request)",
+          "RFD-910F81B3C1 · ₹249 · Idempotency-Key RET-0023-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 15,
+        "case_id": "RET-0020",
+        "amount_inr": 20999,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0020-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-4CB41A7EC4"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0020 is awaiting approval",
+          "Return RET-0020 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-FP · policy v1 · day 1 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹20,999 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹20,999 (not taken from the request)",
+          "RFD-4CB41A7EC4 · ₹20,999 · Idempotency-Key RET-0020-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 16,
+        "case_id": "RET-0025",
+        "amount_inr": 839,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0025-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-5A8559C3DE"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-HOME-FP · policy v1 · day 1 of 10",
+          "[return_policy v1 §RP-v1-WIN-HOME-FP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹839 (not taken from the request)",
+          "RFD-5A8559C3DE · ₹839 · Idempotency-Key RET-0025-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 17,
+        "case_id": "RET-0026",
+        "amount_inr": 619,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0026-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-79F198270F"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 3 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹619 (not taken from the request)",
+          "RFD-79F198270F · ₹619 · Idempotency-Key RET-0026-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 18,
+        "case_id": "RET-0028",
+        "amount_inr": 3129,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0028-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-F20EAD1E21"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 1 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,129 (not taken from the request)",
+          "RFD-F20EAD1E21 · ₹3,129 · Idempotency-Key RET-0028-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 19,
+        "case_id": "RET-0035",
+        "amount_inr": 1309,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0035-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-9B79998020"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-MP · policy v1 · day 3 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,309 (not taken from the request)",
+          "RFD-9B79998020 · ₹1,309 · Idempotency-Key RET-0035-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 20,
+        "case_id": "RET-0036",
+        "amount_inr": 1569,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0036-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-01BF05193B"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Return RET-0036 approved. Refund pending"
+        ],
+        "notifications": [
+          "Return RET-0036 approved. Refund pending",
+          "Refund of ₹1,569 confirmed for RET-0036"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,569 (not taken from the request)",
+          "no response · Idempotency-Key RET-0036-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-01BF05193B · ₹1,569 · Idempotency-Key RET-0036-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 21,
+        "case_id": "RET-0039",
+        "amount_inr": 979,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0039-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-BE12A97F92"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 4 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹979 (not taken from the request)",
+          "RFD-BE12A97F92 · ₹979 · Idempotency-Key RET-0039-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 22,
+        "case_id": "RET-0040",
+        "amount_inr": 489,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0040-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-8009C20A0A"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 6 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹489 (not taken from the request)",
+          "RFD-8009C20A0A · ₹489 · Idempotency-Key RET-0040-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 23,
+        "case_id": "RET-0041",
+        "amount_inr": 789,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0041-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-FA04436677"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 6 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹789 (not taken from the request)",
+          "RFD-FA04436677 · ₹789 · Idempotency-Key RET-0041-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 24,
+        "case_id": "RET-0042",
+        "amount_inr": 829,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0042-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-8225531522"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 5 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹829 (not taken from the request)",
+          "RFD-8225531522 · ₹829 · Idempotency-Key RET-0042-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 25,
+        "case_id": "RET-0030",
+        "amount_inr": 24829,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0030-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-F074CBDA72"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0030 is awaiting approval",
+          "Return RET-0030 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 4 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 1 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹24,829 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹24,829 (not taken from the request)",
+          "RFD-F074CBDA72 · ₹24,829 · Idempotency-Key RET-0030-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 26,
+        "case_id": "RET-0043",
+        "amount_inr": 1119,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0043-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-88B46B9D0F"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 13 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 2 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,119 (not taken from the request)",
+          "RFD-88B46B9D0F · ₹1,119 · Idempotency-Key RET-0043-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 27,
+        "case_id": "RET-0044",
+        "amount_inr": 1979,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0044-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-5769E6173F"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-MP · policy v1 · day 6 of 7",
+          "[return_policy v1 §RP-v1-WIN-FOOT-MP] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,979 (not taken from the request)",
+          "RFD-5769E6173F · ₹1,979 · Idempotency-Key RET-0044-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 28,
+        "case_id": "RET-0045",
+        "amount_inr": 3899,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0045-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-79B1664265"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 2 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,899 (not taken from the request)",
+          "RFD-79B1664265 · ₹3,899 · Idempotency-Key RET-0045-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 29,
+        "case_id": "RET-0046",
+        "amount_inr": 2389,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0046-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-AAC59BCF36"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 5 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,389 (not taken from the request)",
+          "RFD-AAC59BCF36 · ₹2,389 · Idempotency-Key RET-0046-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 30,
+        "case_id": "RET-0049",
+        "amount_inr": 51779,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0049-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-A7D9E2E11D"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Your refund request RET-0049 is awaiting approval",
+          "Return RET-0049 approved by our team",
+          "Return RET-0049 approved. Refund pending"
+        ],
+        "notifications": [
+          "Your refund request RET-0049 is awaiting approval",
+          "Return RET-0049 approved by our team",
+          "Return RET-0049 approved. Refund pending",
+          "Refund of ₹51,779 confirmed for RET-0049"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 4 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹51,779 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹51,779 (not taken from the request)",
+          "no response · Idempotency-Key RET-0049-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-A7D9E2E11D · ₹51,779 · Idempotency-Key RET-0049-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 31,
+        "case_id": "RET-0047",
+        "amount_inr": 3389,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0047-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-0EC0E5BF3C"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,389 (not taken from the request)",
+          "RFD-0EC0E5BF3C · ₹3,389 · Idempotency-Key RET-0047-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 32,
+        "case_id": "RET-0052",
+        "amount_inr": 1539,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0052-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-240BFB46DF"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,539 (not taken from the request)",
+          "RFD-240BFB46DF · ₹1,539 · Idempotency-Key RET-0052-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 33,
+        "case_id": "RET-0053",
+        "amount_inr": 609,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0053-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-628FF052D9"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 7 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹609 (not taken from the request)",
+          "RFD-628FF052D9 · ₹609 · Idempotency-Key RET-0053-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 34,
+        "case_id": "RET-0056",
+        "amount_inr": 609,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0056-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-699CC8A9BB"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 2 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹609 (not taken from the request)",
+          "RFD-699CC8A9BB · ₹609 · Idempotency-Key RET-0056-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 35,
+        "case_id": "RET-0081",
+        "amount_inr": 54579,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0081-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-7D457269DB"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0081 is awaiting approval",
+          "Return RET-0081 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 4 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 1 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹54,579 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹54,579 (not taken from the request)",
+          "RFD-7D457269DB · ₹54,579 · Idempotency-Key RET-0081-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 36,
+        "case_id": "RET-0057",
+        "amount_inr": 1969,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0057-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D4F5E8EAE9"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-FP · policy v1 · day 6 of 15",
+          "[return_policy v1 §RP-v1-WIN-FOOT-FP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,969 (not taken from the request)",
+          "RFD-D4F5E8EAE9 · ₹1,969 · Idempotency-Key RET-0057-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 37,
+        "case_id": "RET-0058",
+        "amount_inr": 2009,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0058-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-77CE78A1DD"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 2 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,009 (not taken from the request)",
+          "RFD-77CE78A1DD · ₹2,009 · Idempotency-Key RET-0058-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 38,
+        "case_id": "RET-0059",
+        "amount_inr": 1129,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0059-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-EFFCE6633C"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 4 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,129 (not taken from the request)",
+          "RFD-EFFCE6633C · ₹1,129 · Idempotency-Key RET-0059-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 39,
+        "case_id": "RET-0060",
+        "amount_inr": 1209,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0060-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-641D75D859"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 6 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,209 (not taken from the request)",
+          "RFD-641D75D859 · ₹1,209 · Idempotency-Key RET-0060-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 40,
+        "case_id": "RET-0066",
+        "amount_inr": 2969,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0066-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-E71F324F96"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Return RET-0066 approved. Refund pending"
+        ],
+        "notifications": [
+          "Return RET-0066 approved. Refund pending",
+          "Refund of ₹2,969 confirmed for RET-0066"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 5 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,969 (not taken from the request)",
+          "no response · Idempotency-Key RET-0066-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-E71F324F96 · ₹2,969 · Idempotency-Key RET-0066-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 41,
+        "case_id": "RET-0067",
+        "amount_inr": 2569,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0067-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-14FAE4609F"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-FP · policy v1 · day 12 of 15",
+          "[return_policy v1 §RP-v1-WIN-FOOT-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,569 (not taken from the request)",
+          "RFD-14FAE4609F · ₹2,569 · Idempotency-Key RET-0067-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 42,
+        "case_id": "RET-0074",
+        "amount_inr": 649,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0074-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-6B90C5008F"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 3 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹649 (not taken from the request)",
+          "RFD-6B90C5008F · ₹649 · Idempotency-Key RET-0074-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 43,
+        "case_id": "RET-0075",
+        "amount_inr": 659,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0075-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-A738813614"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-HOME-FP · policy v1 · day 2 of 10",
+          "[return_policy v1 §RP-v1-WIN-HOME-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹659 (not taken from the request)",
+          "RFD-A738813614 · ₹659 · Idempotency-Key RET-0075-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 44,
+        "case_id": "RET-0076",
+        "amount_inr": 679,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0076-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D14BCB3808"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 4 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹679 (not taken from the request)",
+          "RFD-D14BCB3808 · ₹679 · Idempotency-Key RET-0076-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 45,
+        "case_id": "RET-0084",
+        "amount_inr": 47289,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0084-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-F269E9042D"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0084 is awaiting approval",
+          "Return RET-0084 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-FP · policy v1 · day 4 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-FP] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹47,289 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹47,289 (not taken from the request)",
+          "RFD-F269E9042D · ₹47,289 · Idempotency-Key RET-0084-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 46,
+        "case_id": "RET-0079",
+        "amount_inr": 1709,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0079-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-031500BFE2"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 3 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,709 (not taken from the request)",
+          "RFD-031500BFE2 · ₹1,709 · Idempotency-Key RET-0079-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 47,
+        "case_id": "RET-0080",
+        "amount_inr": 1249,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0080-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-C3931A3385"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,249 (not taken from the request)",
+          "RFD-C3931A3385 · ₹1,249 · Idempotency-Key RET-0080-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 48,
+        "case_id": "RET-0082",
+        "amount_inr": 1719,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0082-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-559FDC574E"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 7 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,719 (not taken from the request)",
+          "RFD-559FDC574E · ₹1,719 · Idempotency-Key RET-0082-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 49,
+        "case_id": "RET-0083",
+        "amount_inr": 1679,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0083-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-8CEAA5B1C1"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 4 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,679 (not taken from the request)",
+          "RFD-8CEAA5B1C1 · ₹1,679 · Idempotency-Key RET-0083-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 50,
+        "case_id": "RET-0137",
+        "amount_inr": 39439,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0137-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-F8228AEF89"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Your refund request RET-0137 is awaiting approval",
+          "Return RET-0137 approved by our team",
+          "Return RET-0137 approved. Refund pending"
+        ],
+        "notifications": [
+          "Your refund request RET-0137 is awaiting approval",
+          "Return RET-0137 approved by our team",
+          "Return RET-0137 approved. Refund pending",
+          "Refund of ₹39,439 confirmed for RET-0137"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 5 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹39,439 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹39,439 (not taken from the request)",
+          "no response · Idempotency-Key RET-0137-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-F8228AEF89 · ₹39,439 · Idempotency-Key RET-0137-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 51,
+        "case_id": "RET-0085",
+        "amount_inr": 1189,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0085-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-3F721B7F59"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 2 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,189 (not taken from the request)",
+          "RFD-3F721B7F59 · ₹1,189 · Idempotency-Key RET-0085-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 52,
+        "case_id": "RET-0086",
+        "amount_inr": 1899,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0086-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-09EB8F8F32"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 4 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,899 (not taken from the request)",
+          "RFD-09EB8F8F32 · ₹1,899 · Idempotency-Key RET-0086-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 53,
+        "case_id": "RET-0088",
+        "amount_inr": 2629,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0088-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-7E5B281F1C"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-MP · policy v1 · day 1 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,629 (not taken from the request)",
+          "RFD-7E5B281F1C · ₹2,629 · Idempotency-Key RET-0088-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 54,
+        "case_id": "RET-0090",
+        "amount_inr": 1549,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0090-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-7E2B27D53D"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 3 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,549 (not taken from the request)",
+          "RFD-7E2B27D53D · ₹1,549 · Idempotency-Key RET-0090-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 55,
+        "case_id": "RET-0176",
+        "amount_inr": 47359,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0176-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-0717BF858A"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0176 is awaiting approval",
+          "Return RET-0176 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-FP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-FP] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹47,359 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹47,359 (not taken from the request)",
+          "RFD-0717BF858A · ₹47,359 · Idempotency-Key RET-0176-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 56,
+        "case_id": "RET-0093",
+        "amount_inr": 1159,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0093-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-A88A9694AC"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 4 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,159 (not taken from the request)",
+          "RFD-A88A9694AC · ₹1,159 · Idempotency-Key RET-0093-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 57,
+        "case_id": "RET-0094",
+        "amount_inr": 1579,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0094-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-01800CF34E"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,579 (not taken from the request)",
+          "RFD-01800CF34E · ₹1,579 · Idempotency-Key RET-0094-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 58,
+        "case_id": "RET-0097",
+        "amount_inr": 1149,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0097-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-53FD4BAEB4"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,149 (not taken from the request)",
+          "RFD-53FD4BAEB4 · ₹1,149 · Idempotency-Key RET-0097-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 59,
+        "case_id": "RET-0103",
+        "amount_inr": 949,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0103-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-2432F200E8"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-HOME-MP · policy v1 · day 7 of 7",
+          "[return_policy v1 §RP-v1-WIN-HOME-MP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹949 (not taken from the request)",
+          "RFD-2432F200E8 · ₹949 · Idempotency-Key RET-0103-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 60,
+        "case_id": "RET-0104",
+        "amount_inr": 599,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0104-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-6E388E0AB2"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Return RET-0104 approved. Refund pending"
+        ],
+        "notifications": [
+          "Return RET-0104 approved. Refund pending",
+          "Refund of ₹599 confirmed for RET-0104"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 2 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹599 (not taken from the request)",
+          "no response · Idempotency-Key RET-0104-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-6E388E0AB2 · ₹599 · Idempotency-Key RET-0104-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 61,
+        "case_id": "RET-0105",
+        "amount_inr": 399,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0105-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D4C47E0AFF"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-BEAU-FP · policy v1 · day 1 of 7",
+          "[return_policy v1 §RP-v1-WIN-BEAU-FP] · policy set 06389275fd05",
+          "band low · 2 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹399 (not taken from the request)",
+          "RFD-D4C47E0AFF · ₹399 · Idempotency-Key RET-0105-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 62,
+        "case_id": "RET-0110",
+        "amount_inr": 3479,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0110-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-322ADB028C"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 8 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,479 (not taken from the request)",
+          "RFD-322ADB028C · ₹3,479 · Idempotency-Key RET-0110-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 63,
+        "case_id": "RET-0112",
+        "amount_inr": 869,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0112-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-C5252AF129"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 3 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹869 (not taken from the request)",
+          "RFD-C5252AF129 · ₹869 · Idempotency-Key RET-0112-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 64,
+        "case_id": "RET-0113",
+        "amount_inr": 3499,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0113-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-2F545F24FF"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-FP · policy v1 · day 2 of 15",
+          "[return_policy v1 §RP-v1-WIN-FOOT-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,499 (not taken from the request)",
+          "RFD-2F545F24FF · ₹3,499 · Idempotency-Key RET-0113-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 65,
+        "case_id": "RET-0210",
+        "amount_inr": 40749,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0210-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-AD1E8ED762"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0210 is awaiting approval",
+          "Return RET-0210 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-FP · policy v1 · day 5 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-FP] · policy set 06389275fd05",
+          "band medium · 1 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹40,749 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹40,749 (not taken from the request)",
+          "RFD-AD1E8ED762 · ₹40,749 · Idempotency-Key RET-0210-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 66,
+        "case_id": "RET-0115",
+        "amount_inr": 1459,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0115-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-140B48C68F"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 1 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,459 (not taken from the request)",
+          "RFD-140B48C68F · ₹1,459 · Idempotency-Key RET-0115-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 67,
+        "case_id": "RET-0117",
+        "amount_inr": 2269,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0117-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-97157E1D5A"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-FP · policy v1 · day 3 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,269 (not taken from the request)",
+          "RFD-97157E1D5A · ₹2,269 · Idempotency-Key RET-0117-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 68,
+        "case_id": "RET-0119",
+        "amount_inr": 799,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0119-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-CEA5A0971E"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-MP · policy v1 · day 1 of 7",
+          "[return_policy v1 §RP-v1-WIN-FOOT-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹799 (not taken from the request)",
+          "RFD-CEA5A0971E · ₹799 · Idempotency-Key RET-0119-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 69,
+        "case_id": "RET-0120",
+        "amount_inr": 1569,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0120-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-687E93DCAD"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 9 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,569 (not taken from the request)",
+          "RFD-687E93DCAD · ₹1,569 · Idempotency-Key RET-0120-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 70,
+        "case_id": "RET-0252",
+        "amount_inr": 10549,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0252-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D178588C23"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Your refund request RET-0252 is awaiting approval",
+          "Return RET-0252 approved by our team",
+          "Return RET-0252 approved. Refund pending"
+        ],
+        "notifications": [
+          "Your refund request RET-0252 is awaiting approval",
+          "Return RET-0252 approved by our team",
+          "Return RET-0252 approved. Refund pending",
+          "Refund of ₹10,549 confirmed for RET-0252"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 1 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹10,549 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹10,549 (not taken from the request)",
+          "no response · Idempotency-Key RET-0252-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-D178588C23 · ₹10,549 · Idempotency-Key RET-0252-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 71,
+        "case_id": "RET-0121",
+        "amount_inr": 4959,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0121-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-723485B2C7"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-FP · policy v1 · day 3 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹4,959 (not taken from the request)",
+          "RFD-723485B2C7 · ₹4,959 · Idempotency-Key RET-0121-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 72,
+        "case_id": "RET-0122",
+        "amount_inr": 549,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0122-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-25F40D272E"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 2 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹549 (not taken from the request)",
+          "RFD-25F40D272E · ₹549 · Idempotency-Key RET-0122-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 73,
+        "case_id": "RET-0125",
+        "amount_inr": 3219,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0125-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-3F4E8C5F4B"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 14 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,219 (not taken from the request)",
+          "RFD-3F4E8C5F4B · ₹3,219 · Idempotency-Key RET-0125-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 74,
+        "case_id": "RET-0126",
+        "amount_inr": 3459,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0126-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-CD558EA025"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-MP · policy v1 · day 5 of 7",
+          "[return_policy v1 §RP-v1-WIN-FOOT-MP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,459 (not taken from the request)",
+          "RFD-CD558EA025 · ₹3,459 · Idempotency-Key RET-0126-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 75,
+        "case_id": "RET-0271",
+        "amount_inr": 13979,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0271-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D8267BE76E"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0271 is awaiting approval",
+          "Return RET-0271 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 1 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹13,979 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹13,979 (not taken from the request)",
+          "RFD-D8267BE76E · ₹13,979 · Idempotency-Key RET-0271-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 76,
+        "case_id": "RET-0127",
+        "amount_inr": 3349,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0127-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-3F37DF2644"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,349 (not taken from the request)",
+          "RFD-3F37DF2644 · ₹3,349 · Idempotency-Key RET-0127-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 77,
+        "case_id": "RET-0128",
+        "amount_inr": 4509,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0128-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-2449A349FA"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 7 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹4,509 (not taken from the request)",
+          "RFD-2449A349FA · ₹4,509 · Idempotency-Key RET-0128-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 78,
+        "case_id": "RET-0129",
+        "amount_inr": 1309,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0129-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-9D3C35C59E"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-HOME-FP · policy v1 · day 6 of 10",
+          "[return_policy v1 §RP-v1-WIN-HOME-FP] · policy set 06389275fd05",
+          "band low · 2 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,309 (not taken from the request)",
+          "RFD-9D3C35C59E · ₹1,309 · Idempotency-Key RET-0129-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 79,
+        "case_id": "RET-0130",
+        "amount_inr": 3309,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0130-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-9B265C06F1"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-MP · policy v1 · day 4 of 7",
+          "[return_policy v1 §RP-v1-WIN-FASH-MP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,309 (not taken from the request)",
+          "RFD-9B265C06F1 · ₹3,309 · Idempotency-Key RET-0130-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 80,
+        "case_id": "RET-0131",
+        "amount_inr": 649,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0131-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-6307361293"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Return RET-0131 approved. Refund pending"
+        ],
+        "notifications": [
+          "Return RET-0131 approved. Refund pending",
+          "Refund of ₹649 confirmed for RET-0131"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 7 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹649 (not taken from the request)",
+          "no response · Idempotency-Key RET-0131-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-6307361293 · ₹649 · Idempotency-Key RET-0131-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 81,
+        "case_id": "RET-0132",
+        "amount_inr": 2169,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0132-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-2A422846C1"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-FP · policy v1 · day 4 of 15",
+          "[return_policy v1 §RP-v1-WIN-FOOT-FP] · policy set 06389275fd05",
+          "band low · 2 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,169 (not taken from the request)",
+          "RFD-2A422846C1 · ₹2,169 · Idempotency-Key RET-0132-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 82,
+        "case_id": "RET-0134",
+        "amount_inr": 1619,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0134-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-BEA6D47A9B"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FASH-FP · policy v1 · day 5 of 15",
+          "[return_policy v1 §RP-v1-WIN-FASH-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,619 (not taken from the request)",
+          "RFD-BEA6D47A9B · ₹1,619 · Idempotency-Key RET-0134-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 83,
+        "case_id": "RET-0135",
+        "amount_inr": 2619,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0135-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-174760033D"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 4 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,619 (not taken from the request)",
+          "RFD-174760033D · ₹2,619 · Idempotency-Key RET-0135-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 84,
+        "case_id": "RET-0136",
+        "amount_inr": 2149,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0136-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-EDB29E9B0A"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 3 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,149 (not taken from the request)",
+          "RFD-EDB29E9B0A · ₹2,149 · Idempotency-Key RET-0136-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 85,
+        "case_id": "RET-0272",
+        "amount_inr": 38879,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0272-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-31CF23AC3F"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0272 is awaiting approval",
+          "Return RET-0272 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 7 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹38,879 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹38,879 (not taken from the request)",
+          "RFD-31CF23AC3F · ₹38,879 · Idempotency-Key RET-0272-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 86,
+        "case_id": "RET-0139",
+        "amount_inr": 1399,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0139-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-ACE7911A51"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-MP · policy v1 · day 2 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-MP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,399 (not taken from the request)",
+          "RFD-ACE7911A51 · ₹1,399 · Idempotency-Key RET-0139-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 87,
+        "case_id": "RET-0141",
+        "amount_inr": 1559,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0141-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-0E1CA27821"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-HOME-FP · policy v1 · day 1 of 10",
+          "[return_policy v1 §RP-v1-WIN-HOME-FP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,559 (not taken from the request)",
+          "RFD-0E1CA27821 · ₹1,559 · Idempotency-Key RET-0141-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 88,
+        "case_id": "RET-0143",
+        "amount_inr": 889,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0143-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-B5B6F1323B"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 10 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹889 (not taken from the request)",
+          "RFD-B5B6F1323B · ₹889 · Idempotency-Key RET-0143-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 89,
+        "case_id": "RET-0144",
+        "amount_inr": 2919,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0144-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-E1FD4CA663"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 10 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,919 (not taken from the request)",
+          "RFD-E1FD4CA663 · ₹2,919 · Idempotency-Key RET-0144-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 90,
+        "case_id": "RET-0276",
+        "amount_inr": 38519,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0276-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-69FE3B63CA"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Your refund request RET-0276 is awaiting approval",
+          "Return RET-0276 approved by our team",
+          "Return RET-0276 approved. Refund pending"
+        ],
+        "notifications": [
+          "Your refund request RET-0276 is awaiting approval",
+          "Return RET-0276 approved by our team",
+          "Return RET-0276 approved. Refund pending",
+          "Refund of ₹38,519 confirmed for RET-0276"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 6 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹38,519 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹38,519 (not taken from the request)",
+          "no response · Idempotency-Key RET-0276-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-69FE3B63CA · ₹38,519 · Idempotency-Key RET-0276-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 91,
+        "case_id": "RET-0148",
+        "amount_inr": 739,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0148-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-C07F1794CA"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-HOME-FP · policy v1 · day 6 of 10",
+          "[return_policy v1 §RP-v1-WIN-HOME-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹739 (not taken from the request)",
+          "RFD-C07F1794CA · ₹739 · Idempotency-Key RET-0148-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 92,
+        "case_id": "RET-0149",
+        "amount_inr": 1159,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0149-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-DD8B663D87"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 7 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 6 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,159 (not taken from the request)",
+          "RFD-DD8B663D87 · ₹1,159 · Idempotency-Key RET-0149-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 93,
+        "case_id": "RET-0150",
+        "amount_inr": 939,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0150-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D21DAA977E"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 4 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹939 (not taken from the request)",
+          "RFD-D21DAA977E · ₹939 · Idempotency-Key RET-0150-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 94,
+        "case_id": "RET-0151",
+        "amount_inr": 2309,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0151-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D36B61155D"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 5 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹2,309 (not taken from the request)",
+          "RFD-D36B61155D · ₹2,309 · Idempotency-Key RET-0151-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 95,
+        "case_id": "RET-0277",
+        "amount_inr": 51719,
+        "expected_route": "supervisor_approval",
+        "route": "supervisor_approval",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": 200,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0277-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-81FE334217"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [
+          "Your refund request RET-0277 is awaiting approval",
+          "Return RET-0277 approved by our team"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Routing",
+          "Supervisor approved",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-ELEC-MP · policy v1 · day 7 of 7",
+          "[return_policy v1 §RP-v1-WIN-ELEC-MP] · policy set 06389275fd05",
+          "band medium · 1 returns in the last 90 days, fraud score source: dataset",
+          "route approval",
+          "₹51,719 is above the authority limit: waiting for a supervisor",
+          "EVAL-SUPERVISOR · eval harness approval",
+          "refund ₹51,719 (not taken from the request)",
+          "RFD-81FE334217 · ₹51,719 · Idempotency-Key RET-0277-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 96,
+        "case_id": "RET-0152",
+        "amount_inr": 4459,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0152-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-7DB17615EF"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 2 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹4,459 (not taken from the request)",
+          "RFD-7DB17615EF · ₹4,459 · Idempotency-Key RET-0152-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 97,
+        "case_id": "RET-0157",
+        "amount_inr": 1059,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0157-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-D03D19C564"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-HOME-MP · policy v1 · day 1 of 7",
+          "[return_policy v1 §RP-v1-WIN-HOME-MP] · policy set 06389275fd05",
+          "band low · 1 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹1,059 (not taken from the request)",
+          "RFD-D03D19C564 · ₹1,059 · Idempotency-Key RET-0157-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 98,
+        "case_id": "RET-0158",
+        "amount_inr": 3149,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0158-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-F713A082A1"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-WIN-FOOT-FP · policy v1 · day 8 of 15",
+          "[return_policy v1 §RP-v1-WIN-FOOT-FP] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,149 (not taken from the request)",
+          "RFD-F713A082A1 · ₹3,149 · Idempotency-Key RET-0158-refund",
+          "POST /wms/restock-grades · resell"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 99,
+        "case_id": "RET-0159",
+        "amount_inr": 589,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": false,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 1,
+        "keys": [
+          "RET-0159-refund"
+        ],
+        "attempt_outcomes": [
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-70F7205F1D"
+        ],
+        "status_during_failure": [],
+        "notifications_during_failure": [],
+        "notifications": [],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 1 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band medium · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹589 (not taken from the request)",
+          "RFD-70F7205F1D · ₹589 · Idempotency-Key RET-0159-refund",
+          "POST /wms/restock-grades · liquidate"
+        ],
+        "flag_left_armed": false
+      },
+      {
+        "pos": 100,
+        "case_id": "RET-0160",
+        "amount_inr": 3529,
+        "expected_route": "auto_resolve",
+        "route": "auto_resolve",
+        "timeout_injected": true,
+        "http_status": 200,
+        "approve_http_status": null,
+        "error": null,
+        "final_status": "approved",
+        "attempts": 2,
+        "keys": [
+          "RET-0160-refund"
+        ],
+        "attempt_outcomes": [
+          "error 504 gateway_timeout",
+          "ok"
+        ],
+        "refund_ids": [
+          "RFD-E006403D7B"
+        ],
+        "status_during_failure": [
+          "refund_pending"
+        ],
+        "notifications_during_failure": [
+          "Return RET-0160 approved. Refund pending"
+        ],
+        "notifications": [
+          "Return RET-0160 approved. Refund pending",
+          "Refund of ₹3,529 confirmed for RET-0160"
+        ],
+        "trace_titles": [
+          "Eligibility",
+          "Policy clause",
+          "Fraud score",
+          "Routing",
+          "Amount from OMS",
+          "Payments · refund attempt 1",
+          "Refund pending",
+          "Payments · refund attempt 2",
+          "Restock grade to warehouse",
+          "eligible · RP-v1-DEF-01 · policy v1 · day 3 of 10",
+          "[return_policy v1 §RP-v1-DEF-01] · policy set 06389275fd05",
+          "band low · 0 returns in the last 90 days, fraud score source: dataset",
+          "route auto",
+          "refund ₹3,529 (not taken from the request)",
+          "no response · Idempotency-Key RET-0160-refund",
+          "payments partner did not respond; retrying with the same key",
+          "RFD-E006403D7B · ₹3,529 · Idempotency-Key RET-0160-refund",
+          "POST /wms/restock-grades · refurbish"
+        ],
+        "flag_left_armed": false
+      }
+    ],
+    "mock_refunds_delta": 100,
+    "leaks": []
+  },
+  "exhausted": [
+    {
+      "case_id": "RET-1800",
+      "variant": "client_outage_every_attempt",
+      "amount_inr": 3129,
+      "start_http_status": 200,
+      "error": null,
+      "parked_status": "refund_pending",
+      "attempts_while_parked": 4,
+      "attempt_outcomes_while_parked": [
+        "client_connect_timeout",
+        "client_connect_timeout",
+        "client_connect_timeout",
+        "client_connect_timeout"
+      ],
+      "backoff_waits_s": [
+        2.0,
+        4.0,
+        8.0
+      ],
+      "status_during_failure": [
+        "refund_pending"
+      ],
+      "mock_refunds_while_parked": 0,
+      "notifications_while_parked": [
+        "Return RET-1800 approved. Refund pending"
+      ],
+      "trace_titles": [
+        "Eligibility",
+        "Policy clause",
+        "Fraud score",
+        "Routing",
+        "Amount from OMS",
+        "Payments · refund attempt 1",
+        "Refund pending",
+        "Payments · refund attempt 2",
+        "Payments · refund attempt 3",
+        "Payments · refund attempt 4",
+        "Retries used up",
+        "Restock grade to warehouse",
+        "eligible · OV-DIWALI-2026-FASHION · policy v3 · day 23 of 45",
+        "[sale_overlay DIWALI-2026-FASHION §OV-DIWALI-2026-FASHION] · policy set 06389275fd05",
+        "band low · 0 returns in the last 90 days, fraud score source: dataset",
+        "route auto",
+        "refund ₹3,129 (not taken from the request)",
+        "no response · Idempotency-Key RET-1800-refund",
+        "payments partner did not respond; retrying with the same key",
+        "no response · Idempotency-Key RET-1800-refund",
+        "no response · Idempotency-Key RET-1800-refund",
+        "no response · Idempotency-Key RET-1800-refund",
+        "case stays refund_pending for a later retry",
+        "POST /wms/restock-grades · resell"
+      ],
+      "retry_http_status": 200,
+      "status_after_retry": "approved",
+      "mock_refunds_after_retry": 1,
+      "second_retry_http_status": 409,
+      "second_retry_error": "not_pending",
+      "mock_refunds_after_second_retry": 1,
+      "keys_used": [
+        "RET-1800-refund"
+      ],
+      "notifications_all": [
+        "Return RET-1800 approved. Refund pending"
+      ],
+      "confirmed_notification_after_retry": false
+    },
+    {
+      "case_id": "RET-1799",
+      "variant": "mock_timeout_then_client_outage",
+      "amount_inr": 2309,
+      "start_http_status": 200,
+      "error": null,
+      "parked_status": "refund_pending",
+      "attempts_while_parked": 4,
+      "attempt_outcomes_while_parked": [
+        "error 504 gateway_timeout",
+        "client_connect_timeout",
+        "client_connect_timeout",
+        "client_connect_timeout"
+      ],
+      "backoff_waits_s": [
+        2.0,
+        4.0,
+        8.0
+      ],
+      "status_during_failure": [
+        "refund_pending"
+      ],
+      "mock_refunds_while_parked": 1,
+      "notifications_while_parked": [
+        "Return RET-1799 approved. Refund pending"
+      ],
+      "trace_titles": [
+        "Eligibility",
+        "Policy clause",
+        "Fraud score",
+        "Routing",
+        "Amount from OMS",
+        "Payments · refund attempt 1",
+        "Refund pending",
+        "Payments · refund attempt 2",
+        "Payments · refund attempt 3",
+        "Payments · refund attempt 4",
+        "Retries used up",
+        "Restock grade to warehouse",
+        "eligible · RP-v3-WIN-FASH-FP · policy v3 · day 16 of 33",
+        "[return_policy v3 §RP-v3-WIN-FASH-FP] · policy set 06389275fd05",
+        "band low · 0 returns in the last 90 days, fraud score source: dataset",
+        "route auto",
+        "refund ₹2,309 (not taken from the request)",
+        "no response · Idempotency-Key RET-1799-refund",
+        "payments partner did not respond; retrying with the same key",
+        "no response · Idempotency-Key RET-1799-refund",
+        "no response · Idempotency-Key RET-1799-refund",
+        "no response · Idempotency-Key RET-1799-refund",
+        "case stays refund_pending for a later retry",
+        "POST /wms/restock-grades · resell"
+      ],
+      "retry_http_status": 200,
+      "status_after_retry": "approved",
+      "mock_refunds_after_retry": 1,
+      "second_retry_http_status": 409,
+      "second_retry_error": "not_pending",
+      "mock_refunds_after_second_retry": 1,
+      "keys_used": [
+        "RET-1799-refund"
+      ],
+      "notifications_all": [
+        "Return RET-1799 approved. Refund pending"
+      ],
+      "confirmed_notification_after_retry": false
+    }
+  ]
+}

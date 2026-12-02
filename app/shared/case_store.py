@@ -82,6 +82,12 @@ class PostgresCaseStore:
             row = conn.execute("SELECT body::text FROM cases WHERE id = %s", (case_id,)).fetchone()
         return Case.model_validate_json(row[0]) if row else None
 
+    def all(self) -> list[Case]:
+        """Every case, for the supervisor console's queue (O1)."""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT body::text FROM cases ORDER BY updated_at").fetchall()
+        return [Case.model_validate_json(r[0]) for r in rows]
+
     _UPSERT = (
         "INSERT INTO cases (id, body) VALUES (%s, %s::jsonb) "
         "ON CONFLICT (id) DO UPDATE SET body = EXCLUDED.body, updated_at = now()"

@@ -1,0 +1,93 @@
+# O2-03 alert rules for the CartNova returns service (Prometheus alerting-rule format).
+#
+# Status: Prometheus and Grafana are P1 and are NOT deployed. The app does not export these
+# metrics yet. This file is the production path: the metric names below are what the service
+# should export (prometheus-fastapi-instrumentator style names for HTTP, plus four custom gauges
+# and counters). Until then, `python -m eval.check_alerts` evaluates the same thresholds against
+# real data we have now (eval results and GET /policies/active).
+#
+# Every rule carries `annotations.threshold` (a number, in `threshold_unit`). check_alerts.py
+# reads the thresholds from this file, so the two cannot drift apart.
+#
+# Metrics (to be exported by app/main.py; none exist today):
+#   http_requests_total{job="returns-api", status}           counter, one per response
+#   http_request_duration_seconds_bucket{job="returns-api"}  histogram, request latency
+#   returns_llm_cost_usd_total                               counter, LLM spend (from LangSmith usage)
+#   returns_conversations_total                              counter, one per return case started
+#   returns_policy_loaded_timestamp_seconds                  gauge, C5 snapshot loaded_at (unix s)
+#   returns_policy_in_sync_with_d1                           gauge, 1 if C5 live overlays == D1 overlays
+
+groups:
+  - name: cartnova-returns
+    rules:
+      - alert: ReturnsApiErrorRateHigh
+        # Share of responses that are 5xx over 10 minutes. 4xx (bad input, 401, 409) are not errors.
+        expr: |
+          sum(rate(http_requests_total{job="returns-api",status=~"5.."}[10m]))
+            / sum(rate(http_requests_total{job="returns-api"}[10m])) > 0.02
+        for: 10m
+        labels:
+          severity: page
+          owner: Labeeb (O2)
+        annotations:
+          threshold: "0.02"
+          threshold_unit: "fraction of requests"
+          why: "Full eval has 0 errors in 1,800 cases; 2% is far above that, so a breach is a real fault, not noise."
+          summary: "More than 2% of returns API requests fail with 5xx"
+          runbook: "docs/G2_Retail_Runbook.md"
+
+      - alert: ReturnsApiLatencyP95High
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="returns-api"}[10m]))) > 4
+        for: 10m
+        labels:
+          severity: page
+          owner: Labeeb (O2)
+        annotations:
+          threshold: "4"
+          threshold_unit: "seconds (p95)"
+          why: "Plan section 1 target: p95 response time under 4 s at 5x normal load."
+          summary: "p95 latency of the returns API is above 4 s"
+          runbook: "docs/G2_Retail_Runbook.md"
+
+      - alert: CostPerConversationSpike
+        # Fires only when cost per conversation is above the absolute floor AND twice the 7-day average,
+        # so a quiet hour with one expensive case does not page.
+        expr: |
+          (
+            sum(increase(returns_llm_cost_usd_total[1h])) / sum(increase(returns_conversations_total[1h]))
+          ) > 0.05
+          and
+          (
+            sum(increase(returns_llm_cost_usd_total[1h])) / sum(increase(returns_conversations_total[1h]))
+          ) > 2 * (
+            sum(increase(returns_llm_cost_usd_total[7d])) / sum(increase(returns_conversations_total[7d]))
+          )
+        for: 30m
+        labels:
+          severity: ticket
+          owner: Labeeb (O2)
+        annotations:
+          threshold: "0.05"
+          threshold_unit: "USD per conversation (and > 2x the 7-day average)"
+          why: "Placeholder: no LLM call is in the case path yet. Set from real cost once the LLM intake runs; 5 cents assumes a few small calls per case."
+          summary: "LLM cost per return conversation spiked"
+          runbook: "docs/G2_Retail_Runbook.md"
+
+      - alert: PolicyFeedStale
+        # Two ways the policy feed goes bad: no reload for 24 h, or C5 and D1 serve different overlay sets.
+        expr: |
+          (time() - returns_policy_loaded_timestamp_seconds) > 86400
+          or
+          returns_policy_in_sync_with_d1 == 0
+        for: 5m
+        labels:
+          severity: page
+          owner: Aadil (C5)
+        annotations:
+          threshold: "24"
+          threshold_unit: "hours since loaded_at (or in_sync_with_d1 is false)"
+          why: "Assumes a daily policy refresh job (it does not exist yet: loaded_at moves only on start or activate, so today a process up > 24 h fires this with no fault). Out of sync means C5 quotes one set while D1 decides on another."
+          summary: "Policy snapshot is older than 24 h or C5 and D1 are out of sync"
+          runbook: "docs/G2_Retail_Runbook.md"

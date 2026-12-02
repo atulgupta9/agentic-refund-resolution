@@ -18,6 +18,11 @@
         "detail": "eligible \u00b7 RP-v3-WIN-FASH-FP \u00b7 policy v3 \u00b7 day 14 of 30"
       },
       {
+        "actor": "CODE",
+        "title": "Policy clause",
+        "detail": "[return_policy v3 \u00a7RP-v3-WIN-FASH-FP] \u00b7 policy set 06389275fd05"
+      },
+      {
         "actor": "ML",
         "title": "Fraud score",
         "detail": "band low \u00b7 1 returns in the last 90 days, fraud score source: heuristic, score from heuristic stand-in, not a trained model"
@@ -35,7 +40,7 @@
       {
         "actor": "API",
         "title": "Payments \u00b7 refund",
-        "detail": "RFD-8E1A79AD3F \u00b7 \u20b91,299 \u00b7 Idempotency-Key RET-DEMO-J1-refund"
+        "detail": "RFD-EE9756928A \u00b7 \u20b91,299 \u00b7 Idempotency-Key RET-DEMO-J1-refund"
       },
       {
         "actor": "API",
@@ -61,6 +66,11 @@
         "actor": "RULES",
         "title": "Eligibility",
         "detail": "eligible \u00b7 RP-v3-DEF-01 \u00b7 policy v3 \u00b7 day 6 of 30"
+      },
+      {
+        "actor": "CODE",
+        "title": "Policy clause",
+        "detail": "[return_policy v3 \u00a7RP-v3-DEF-01] \u00b7 policy set 06389275fd05"
       },
       {
         "actor": "ML",
@@ -98,6 +108,11 @@
         "detail": "eligible \u00b7 RP-v3-DEF-01 \u00b7 policy v3 \u00b7 day 12 of 30"
       },
       {
+        "actor": "CODE",
+        "title": "Policy clause",
+        "detail": "[return_policy v3 \u00a7RP-v3-DEF-01] \u00b7 policy set 06389275fd05"
+      },
+      {
         "actor": "ML",
         "title": "Fraud score",
         "detail": "band high \u00b7 1 returns in the last 90 days, fraud score source: heuristic, score from heuristic stand-in, not a trained model"
@@ -131,6 +146,11 @@
         "actor": "RULES",
         "title": "Eligibility",
         "detail": "not_eligible_condition \u00b7 RP-v3-BEA-01 \u00b7 policy v3 \u00b7 day 7 of 7"
+      },
+      {
+        "actor": "CODE",
+        "title": "Policy clause",
+        "detail": "[return_policy v3 \u00a7RP-v3-BEA-01] \u00b7 policy set 06389275fd05"
       },
       {
         "actor": "ML",
