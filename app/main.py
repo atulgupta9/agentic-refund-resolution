@@ -26,6 +26,7 @@ from app.features.c1_orders.router import router as c1_router
 from app.features.c4_demo.router import router as c4_router
 from app.features.c2_intake.cases import router as c2_cases_router
 from app.features.c2_intake.router import router as c2_router
+from app.features.c3_status.handoff import router as c3_handoff_router
 from app.features.c3_status.router import router as c3_router
 from app.features.c5_policy.router import router as c5_router
 from app.features.d1_eligibility.router import router as d1_router
@@ -104,6 +105,7 @@ def build_app(api_key: Optional[str], audit_store: Optional[AuditStore] = None,
     app.include_router(c2_cases_router)
     app.include_router(c2_router)
     app.include_router(c3_router)
+    app.include_router(c3_handoff_router)
     app.include_router(c4_router)
     app.include_router(c5_router)
     app.include_router(d1_router)

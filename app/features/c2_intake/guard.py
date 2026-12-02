@@ -30,6 +30,8 @@ ID_ENTITIES = ("PHONE_NUMBER", "EMAIL_ADDRESS", "CREDIT_CARD", "IBAN_CODE", "IP_
                "IN_PAN", "IN_AADHAAR", "IN_PASSPORT", "IN_VOTER")
 ENTITIES = ID_ENTITIES + ("PERSON",)
 _NAME_WORD = re.compile(r"^[A-Z][a-z]+$")
+_SPACY_LABELS_IGNORED = ("CARDINAL", "DATE", "EVENT", "FAC", "GPE", "LANGUAGE", "LAW", "LOC", "MONEY", "NORP",
+                         "ORDINAL", "ORG", "PERCENT", "PRODUCT", "QUANTITY", "TIME", "WORK_OF_ART")
 
 
 @dataclass(frozen=True)
@@ -50,7 +52,10 @@ def _engines():
     from presidio_anonymizer import AnonymizerEngine
 
     nlp = NlpEngineProvider(nlp_configuration={
-        "nlp_engine_name": "spacy", "models": [{"lang_code": "en", "model_name": SPACY_MODEL}]}).create_engine()
+        "nlp_engine_name": "spacy", "models": [{"lang_code": "en", "model_name": SPACY_MODEL}],
+        # Only names come from spaCy; every other label is ignored (and not logged on each call).
+        "ner_model_configuration": {"model_to_presidio_entity_mapping": {"PERSON": "PERSON"},
+                                    "labels_to_ignore": list(_SPACY_LABELS_IGNORED)}}).create_engine()
     reg = RecognizerRegistry(supported_languages=["en"])
     reg.load_predefined_recognizers(languages=["en"], nlp_engine=nlp)
     reg.remove_recognizer("PhoneRecognizer")
