@@ -46,6 +46,10 @@ def memory_notifications(customer_id: str | None = None) -> list[dict]:
         return [m for m in _messages if customer_id is None or m["customer_id"] == customer_id]
 
 
-def clear_memory_notifications() -> None:
+def clear_memory_notifications(customer_id: str | None = None) -> None:
+    """All messages, or one customer's (C4 demo reset)."""
     with _lock:
-        _messages.clear()
+        if customer_id is None:
+            _messages.clear()
+        else:
+            _messages[:] = [m for m in _messages if m["customer_id"] != customer_id]

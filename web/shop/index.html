@@ -15,15 +15,23 @@
 <link rel="stylesheet" href="shop.css">
 </head>
 <body>
-<!-- C4 demo bar: presenter controls. They call /demo/* with the API key, kept in this tab's memory only. -->
+<!-- C4 demo bar: presenter controls. They call /demo/* and /admin/policies/* with the API key,
+     pasted once and kept in this tab's memory only. The timeout toggle stays visible (C4-01). -->
 <div id="proto">
   <div class="wrap">
-    <span class="tag">Live</span>
-    <span class="grow" style="color:#A9D6D1">CartNova Returns &amp; Refund Agent · live API · synthetic data only</span>
+    <span class="tag">Demo</span>
     <span id="injectWrap"><label for="inject">Payment API</label>
       <select id="inject"><option value="normal">Normal</option><option value="timeout">Time out on next refund</option></select></span>
+    <span class="menu"><button class="pbtn" id="policyBtn" aria-haspopup="true" aria-expanded="false">Policy <span id="policyNow"></span> ▾</button>
+      <span class="menu-panel" id="policyMenu" hidden>
+        <button data-policy="sale-on">Start electronics sale <small>ELEC-30D: 30-day returns on Electronics ordered 1–7 Dec</small></button>
+        <button data-policy="sale-off">End the sale <small>back to the startup set (base + Diwali)</small></button>
+        <button data-policy="bad">Upload a bad policy file <small>sale_overlay_BAD_example.pdf: must be rejected</small></button>
+      </span></span>
     <button class="pbtn" id="reset">Reset demo</button>
-    <a class="pbtn" id="consoleLink" href="/console-ui/">Supervisor console</a>
+    <span class="grow"></span>
+    <a class="pbtn top-only" href="/console-ui/" target="_top">Supervisor console</a>
+    <a class="pbtn top-only" href="/web/demo/" target="_top" id="splitLink">Side by side</a>
   </div>
   <div class="wrap keyrow" id="keyrow" hidden>
     <label for="demoKey">API key for the demo controls (<code>APP_API_KEY</code>), kept in this tab only</label>
@@ -31,6 +39,7 @@
     <button class="pbtn" id="keyOk">Use key</button>
   </div>
 </div>
+<div id="policyResult" class="policy-result" hidden></div>
 <div id="app"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" hidden>

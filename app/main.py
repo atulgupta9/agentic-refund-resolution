@@ -56,7 +56,7 @@ SESSION_PATH_RE = re.compile(
     r"^/(customers/[^/]+/orders|orders/[^/]+"
     # customer_web.router (/my): the customer's own returns. Exact shapes only, as above.
     r"|my/(orders|notifications|returns)"
-    r"|my/returns/[^/]+(/(reason|condition|evidence|eligibility|slots|resolution|handoff))?)$")
+    r"|my/returns/[^/]+(/(reason|condition|evidence|eligibility|slots|resolution|handoff|ask))?)$")
 # O1: the supervisor console's static files (HTML, JS, CSS, no data). Its API calls still need the key.
 CONSOLE_UI = "/console-ui"
 # C1 to C4: the web pages' static files (the offline prototype at /web/, the live shop at /web/shop/).

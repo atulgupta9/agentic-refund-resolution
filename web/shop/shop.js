@@ -12,7 +12,14 @@ tab's memory only. Every string from the server is escaped before it is shown.
 'use strict';
 
 /* ---------------------------------------------------------------- api */
-const DEMO_CUSTOMERS = [{ id: 'CUST-01284', name: 'Riya Sharma' }];   // the mock's demo customer
+// Demo customers from mock_api/demo_overlay.json, one per journey. The server checks each exists.
+const DEMO_CUSTOMERS = [
+  { id: 'CUST-01284', name: 'Riya Sharma', note: 'All journeys: shirt (auto refund), phone (approval), cookware, serum, earbuds in transit' },
+  { id: 'CUST-09001', name: 'Kabir Singh', note: 'Happy path: running shoes, auto refund under ₹5,000' },
+  { id: 'CUST-09002', name: 'Arjun Mehta', note: 'Supervisor approval: ₹54,999 laptop' },
+  { id: 'CUST-09003', name: 'Vikram Rao', note: 'Fraud review: 7 returns in 90 days, always goes to a specialist' },
+  { id: 'CUST-09004', name: 'Neha Iyer', note: 'Refusals: opened night cream, dinner set past its window' },
+];
 let demoKey = '';                                                     // memory only
 
 class ApiError extends Error {
@@ -59,8 +66,7 @@ function header() {
    <button class="hlink" data-act="orders"><span>Hello, ${esc(V.name)}</span><b>Returns &amp; Orders</b></button>
    <span style="position:relative"><button class="hlink" id="bellBtn" aria-label="Notifications">${ic('bell', 22)}${V.unread ? `<span class="badge">${V.unread}</span>` : ''}</button><div id="bellPanel"></div></span>
    <button class="hlink" data-act="signout"><span>Not ${esc(V.name)}?</span><b>Sign out</b></button>
-  </div></div>
-  <div class="promo">Free returns at any of our <b>140 CartNova stores</b> or doorstep pickup · Refund decisions in minutes</div></header>`;
+  </div></div></header>`;
 }
 
 function renderBell() {
@@ -78,7 +84,8 @@ function windowLine(w) {
   if (!w) return '';
   if (!w.returnable) return `<div class="rw">${ic('clock', 14)}This item cannot be returned (${esc(w.clause)}). Defective items: ${esc(w.defect_window_days)} days.</div>`;
   const cls = w.open ? (w.days_left <= 4 ? 'soon' : 'open') : '';
-  return `<div class="rw ${cls}">${ic('clock', 14)}${w.open ? `Return window open until ${fd(w.closes_on)} (${esc(w.window_days)} days)` : `Return window closed on ${fd(w.closes_on)}`}</div>`;
+  const sale = w.overlay_id ? `<span class="sale" title="${esc(w.clause)}">Sale ${esc(w.overlay_id)}</span>` : '';
+  return `<div class="rw ${cls}">${ic('clock', 14)}${w.open ? `Return window open until ${fd(w.closes_on)} (${esc(w.window_days)} days)` : `Return window closed on ${fd(w.closes_on)}`}${sale}</div>`;
 }
 
 function statusTag(ret) {
@@ -106,8 +113,8 @@ function ordersPage() {
 
 function signinPage(err) {
   return `<main class="wrap"><div class="card signin"><h1>Sign in</h1>
-   <p>Demo sign-in: choose the demo customer. This is a picker, not a real login.</p>
-   ${DEMO_CUSTOMERS.map(c => `<button class="btn cta" data-act="signin" data-id="${esc(c.id)}">Continue as ${esc(c.name)} (${esc(c.id)})</button>`).join('')}
+   <p>Demo sign-in: choose a customer. This is a picker, not a real login.</p>
+   ${DEMO_CUSTOMERS.map(c => `<button class="btn ${c.id === DEMO_CUSTOMERS[0].id ? 'cta' : ''} who" data-act="signin" data-id="${esc(c.id)}"><b>${esc(c.name)}</b> <span>${esc(c.id)}</span><small>${esc(c.note)}</small></button>`).join('')}
    ${err ? `<p class="err">${esc(err)}</p>` : ''}</div></main>`;
 }
 
@@ -165,7 +172,7 @@ function outcomeCard(c) {
 
 async function openChat(orderId) {
   V.order = V.orders.find(o => o.order_id === orderId); if (!V.order) return;
-  V.view = 'chat'; V.msgs = []; V.chips = null; V.step = 1; V.caseId = null;
+  V.view = 'chat'; V.msgs = []; V.chips = null; V.step = 1; V.caseId = null; V.lastStatus = null;
   const tok = ++V.flow; render();
   try { await runFlow(tok); } catch (e) { if (e !== 'abort') { console.error(e); V.chips = null; push('bot', errorCard(e), { wide: true }); } }
 }
@@ -182,7 +189,11 @@ async function runFlow(tok) {
   }
   guard(tok);
   let cv = await my('GET', `/returns/${V.caseId}`); guard(tok);
-  if (cv.status !== 'open' || cv.eligibility) { V.step = 4; await bot(outcomeCard(cv), { wide: true }); return; }
+  if (cv.status !== 'open' || cv.eligibility) {
+    V.step = 4; V.lastStatus = cv.status; await bot(outcomeCard(cv), { wide: true });
+    if (cv.status === 'evidence') await evidenceRequested(tok);
+    return;
+  }
 
   await bot(`Hi ${esc(V.name.split(' ')[0])}, I can help you return <b>${esc(o.product_name)}</b> from order <b>${esc(o.order_id)}</b>. What went wrong? Tell me in your own words, or pick one.`);
   guard(tok);
@@ -271,10 +282,49 @@ async function runFlow(tok) {
   if (cf.v === 'no') { await bot('No problem. You can come back to this return from your orders.'); return; }
   V.typing = true; refreshChat();
   const done = await my('POST', `/returns/${V.caseId}/resolution`, { type: rs.v, slot_id: sl.v }); guard(tok);
-  V.typing = false;
+  V.typing = false; V.lastStatus = done.status;
   await bot(outcomeCard(done), { wide: true });
   await loadNotifs(); rerenderHeader();
 }
+
+/* The reviewer asked for one more photo (console: request evidence). */
+async function evidenceRequested(tok) {
+  await bot('The reviewer asked for one more photo. Please add it here.');
+  while (true) {
+    const p = await ask([{ v: 'photo', label: 'Upload photo', up: true }, { v: 'later', label: 'Later' }]); guard(tok);
+    if (p.v !== 'photo') { await bot('No problem. You can add it from your orders any time.'); return; }
+    const file = await pickPhoto(); guard(tok);
+    if (!file) continue;
+    const fdata = new FormData(); fdata.append('photo', file);
+    try {
+      await my('POST', `/returns/${V.caseId}/evidence`, fdata); guard(tok);
+      push('user', `<span class="photo"><span>${ic('img', 20)}</span>${esc(file.name)}</span>`);
+      await bot("Thank you. I've sent the photo to the reviewer. You'll hear back soon.");
+      return;
+    } catch (e) { await bot(`That photo was not accepted: ${esc(e.message)}`); }
+  }
+}
+
+/* Light refresh while a return waits on someone: the status, the tag and the bell update by
+   themselves. Polls only while something is waiting, every 8 seconds. */
+const WAITING = ['pending_approval', 'pending_risk', 'evidence', 'refund_pending'];
+async function poll() {
+  if (document.hidden || V.view === 'signin' || V.view === 'loading') return;
+  try {
+    if (V.view === 'orders' && V.orders.some(o => o['return'] && WAITING.includes(o['return'].status))) {
+      const r = await my('GET', '/orders'); V.orders = r.orders; await loadNotifs();
+      if (V.view === 'orders') render();
+    } else if (V.view === 'chat' && V.caseId && V.lastStatus && WAITING.includes(V.lastStatus)) {
+      const tok = V.flow, cv = await my('GET', `/returns/${V.caseId}`);
+      if (tok !== V.flow || cv.status === V.lastStatus) return;
+      V.lastStatus = cv.status; await loadNotifs(); rerenderHeader();
+      push('sys', 'Update on your return');
+      push('bot', outcomeCard(cv), { wide: true });
+      if (cv.status === 'evidence') evidenceRequested(tok).catch(e => { if (e !== 'abort') console.error(e); });
+    }
+  } catch (e) { /* the next poll tries again */ }
+}
+setInterval(poll, 8000);
 
 function pickPhoto() {
   return new Promise(res => {
@@ -295,8 +345,12 @@ async function handoff(note) {
 }
 
 /* ---------------------------------------------------------------- render and events */
+function nameOf(id) { return (DEMO_CUSTOMERS.find(c => c.id === id) || { name: id }).name; }
+
 async function reloadOrders() {
-  const r = await my('GET', '/orders'); V.orders = r.orders; await loadNotifs(); render();
+  const r = await my('GET', '/orders');
+  V.me = r.customer_id; V.name = nameOf(r.customer_id);      // the session decides who this is
+  V.orders = r.orders; await loadNotifs(); render();
 }
 
 function render() {
@@ -312,7 +366,7 @@ function rerenderHeader() { const h = $('#app header.hdr'); if (!h) return; cons
 async function signIn(id) {
   try {
     await call('POST', '/session', { customer_id: id });
-    V.me = id; V.name = (DEMO_CUSTOMERS.find(c => c.id === id) || { name: id }).name; V.view = 'orders';
+    V.view = 'orders';
     await reloadOrders();
   } catch (e) { V.signinError = e.status === 503 ? 'Sign-in is not configured on the server (APP_SESSION_SECRET).' : e.message; V.view = 'signin'; render(); }
 }
@@ -344,8 +398,27 @@ document.addEventListener('submit', e => {
   userSays(v);
   const p = V.chips;
   if (p && p.text) { V.chips = null; p.res({ text: v }); }
-  else if (V.caseId) push('bot', 'Thanks. If you want a person to look at this, use "Talk to a person".');
+  else if (V.caseId) askQuestion(v);
 });
+
+/* A follow-up question (C5 knowledge agent): the facts come from the case; the policy part is
+   shown only if it passed the grounding checks on the server. Otherwise a person is offered. */
+async function askQuestion(q) {
+  const tok = V.flow;
+  V.typing = true; refreshChat();
+  try {
+    const r = await my('POST', `/returns/${V.caseId}/ask`, { question: q });
+    if (tok !== V.flow) return;
+    V.typing = false;
+    if (r.source === 'off_topic') { push('bot', esc(r.message)); return; }   // no facts, no clause, no hand-off offer
+    const policy = r.policy ? `<p>${esc(r.policy)}</p>` : `<p>I can't confirm the policy wording for that here. A team member can help.</p>`;
+    push('bot', `<p>${esc(r.facts)}</p>${policy}`);
+    if (r.offer_person && !V.chips) {
+      const x = await ask([{ v: 'human', label: 'Talk to a person', pri: true }, { v: 'no', label: 'No, thanks' }]);
+      if (tok === V.flow && x.v === 'human') await handoff(q);
+    }
+  } catch (e) { V.typing = false; if (tok === V.flow) push('bot', errorCard(e), { wide: true }); }
+}
 
 /* ---------------------------------------------------------------- C4 demo bar (API key, memory only) */
 function withKey(fn) {
@@ -358,6 +431,7 @@ $('#keyOk').addEventListener('click', () => {
   if (!demoKey) return;
   $('#keyrow').hidden = true;
   const fn = withKey.pending; withKey.pending = null; fn && fn();
+  refreshPolicyNow();
 });
 async function demoCall(path, body, done) {
   try { const r = await call('POST', path, body, { key: demoKey }); done(r); }
@@ -368,14 +442,68 @@ $('#inject').addEventListener('change', e => {
   withKey(() => demoCall('/demo/inject-payment-timeout', { armed }, () => toast(armed ? 'The next refund call will time out' : 'Payments back to normal')));
 });
 $('#reset').addEventListener('click', () => withKey(() => demoCall('/demo/reset', undefined, async () => {
-  $('#inject').value = 'normal';
-  toast('Demo reset: transactions cleared, timeout off, startup policy restored. Existing returns stay open.');
+  V.flow++; V.chips = null; if (V.view === 'chat') V.view = 'orders';
+  $('#inject').value = 'normal'; refreshPolicyNow(); $('#policyResult').hidden = true;
+  toast('Demo reset: payments cleared, timeout off, startup policy restored, demo returns cleared.');
   if (V.view !== 'signin') await reloadOrders();
 })));
 
+/* ---------------------------------------------------------------- C4/C5 policy curveball (API key) */
+const ELEC = 'overlays/sale_overlay_ELEC-30D_EXAMPLE.pdf', BAD = 'overlays/sale_overlay_BAD_example.pdf';
+const STARTUP = ['DIWALI-2026-FASHION'];
+function policyLabel(live) {
+  const names = { 'DIWALI-2026-FASHION': 'Diwali', 'ELEC-30D-EXAMPLE': 'Electronics sale' };
+  return ['base', ...live.map(o => names[o] || o)].join(' + ');
+}
+async function refreshPolicyNow() {
+  if (!demoKey) return;
+  try { const a = await call('GET', '/policies/active', undefined, { key: demoKey }); $('#policyNow').textContent = '· ' + policyLabel(a.live_overlays); return a; }
+  catch (e) { return null; }
+}
+function showPolicyResult(tone, html) {
+  const box = $('#policyResult'); box.className = 'policy-result ' + tone; box.hidden = false;
+  box.innerHTML = `<button aria-label="Close" onclick="this.parentElement.hidden=true">×</button>${html}`;
+}
+async function policyAction(kind) {
+  try {
+    if (kind === 'bad') {
+      try { await call('POST', '/admin/policies/ingest', { file: BAD }, { key: demoKey }); showPolicyResult('bad', '<b>Unexpected:</b> the bad file was accepted.'); }
+      catch (e) {
+        if (e.status !== 422) throw e;
+        const a = await refreshPolicyNow();
+        showPolicyResult('bad', `<b>Bad policy file rejected.</b> ${esc(BAD.split('/').pop())} was not loaded:
+          <ul>${(e.detail.errors || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+          The last good policy keeps serving: <b>${esc(policyLabel(a ? a.live_overlays : []))}</b> (policy set ${esc(a ? a.snapshot_id : '?')}).`);
+      }
+      return;
+    }
+    if (kind === 'sale-on') await call('POST', '/admin/policies/ingest', { file: ELEC }, { key: demoKey });
+    const ids = kind === 'sale-on' ? [...STARTUP, 'ELEC-30D-EXAMPLE'] : STARTUP;
+    const a = await call('POST', '/admin/policies/activate', { overlay_ids: ids }, { key: demoKey });
+    $('#policyNow').textContent = '· ' + policyLabel(a.live_overlays);
+    showPolicyResult('ok', kind === 'sale-on'
+      ? `<b>Electronics sale is live, no restart.</b> Electronics ordered 1–7 Dec now get a 30-day return window (clause OV-ELEC-30D-EXAMPLE), in the rules and in the quoted policy. Policy set ${esc(a.snapshot_id)}.`
+      : `<b>Sale ended.</b> Back to ${esc(policyLabel(a.live_overlays))} (policy set ${esc(a.snapshot_id)}).`);
+    if (V.view === 'orders') await reloadOrders();
+  } catch (e) {
+    if (e.status === 401) { demoKey = ''; toast('That API key was refused.'); } else showPolicyResult('bad', esc(e.message));
+  }
+}
+$('#policyBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  const m = $('#policyMenu'), open = m.hidden; m.hidden = !open; $('#policyBtn').setAttribute('aria-expanded', String(open));
+});
+$('#policyMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-policy]'); if (!b) return;
+  e.stopPropagation(); $('#policyMenu').hidden = true;
+  withKey(() => policyAction(b.dataset.policy));
+});
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) { const m = $('#policyMenu'); if (m) m.hidden = true; } });
+
 /* ---------------------------------------------------------------- start */
+if (window.self !== window.top) document.body.classList.add('embedded');   // inside the side-by-side view
 (async () => {
   render();
-  try { await reloadOrders(); V.view = 'orders'; V.me = V.me || DEMO_CUSTOMERS[0].id; V.name = V.name || DEMO_CUSTOMERS[0].name; render(); }
+  try { V.view = 'orders'; await reloadOrders(); }
   catch (e) { V.view = 'signin'; render(); }
 })();

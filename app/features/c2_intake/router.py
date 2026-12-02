@@ -13,7 +13,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.features.c2_intake.classifier import MAX_TEXT, ReasonClassifier, get_reason_classifier
+from app.features.c2_intake.classifier import MAX_TEXT, ReasonClassifier, get_reason_classifier, llm_trace
 from app.shared.audit import audit
 from app.shared.case import Actor
 from app.shared.case_store import CaseStore, get_case_store
@@ -56,7 +56,8 @@ def set_reason(case_id: str, body: ReasonRequest,
         store.save(case)
         return {"case_id": case.id, "reason": case.reason, "source": "chip", "ask_chips": False}
 
-    r = classifier.classify(body.text or "")
+    with llm_trace(case.id, "intake_reason"):
+        r = classifier.classify(body.text or "")
     if r.code is not None:
         case.reason = r.code
         add_trace(case, Actor.LLM, "Reason classified", f"{r.code} · prompt {r.prompt} · model {r.model}")

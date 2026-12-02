@@ -102,6 +102,7 @@ def test_resolution_takes_no_amount(me):
     ("post", "/my/returns/RET-004871/condition"), ("post", "/my/returns/RET-004871/evidence"),
     ("get", "/my/returns/RET-004871/eligibility"), ("get", "/my/returns/RET-004871/slots"),
     ("post", "/my/returns/RET-004871/resolution"), ("post", "/my/returns/RET-004871/handoff"),
+    ("post", "/my/returns/RET-004871/ask"),
 ])
 def test_every_customer_route_needs_a_session_and_the_key_is_not_enough(wired, method, path):
     assert getattr(TestClient(app), method)(path).status_code == 401
@@ -143,3 +144,21 @@ def test_web_pages_are_served_without_a_key(wired):
     c = TestClient(app)
     assert c.get("/web/").status_code == 200 and "CartNova" in c.get("/web/").text
     assert c.get("/web/shared/base.css").status_code == 200
+
+
+def test_ask_answers_with_the_facts_and_needs_a_session(me, wired):
+    from app.features.c5_policy.answer import CaseQuestionAnswerer, get_case_answerer
+    app.dependency_overrides[get_case_answerer] = lambda: CaseQuestionAnswerer(client=None)
+    cid = open_shirt(me)
+    body = me.post(f"/my/returns/{cid}/ask", json={"question": "when will I get the refund?"}).json()
+    assert body["facts"].startswith("Return started") and body["policy"] is None and body["offer_person"]
+    assert TestClient(app).post(f"/my/returns/{cid}/ask", json={"question": "x"}).status_code == 401
+    assert me.post(f"/my/returns/{cid}/ask", json={"question": ""}).status_code == 422
+
+
+def test_side_by_side_view_and_policy_controls_are_served(wired):
+    c = TestClient(app)
+    page = c.get("/web/demo/")
+    assert page.status_code == 200 and 'src="/web/shop/"' in page.text and 'src="/console-ui/"' in page.text
+    shop = c.get("/web/shop/").text
+    assert 'data-policy="sale-on"' in shop and 'data-policy="bad"' in shop and 'id="inject"' in shop

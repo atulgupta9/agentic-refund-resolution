@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CartNova Demo View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+  /* Presenter view: the customer shop and the supervisor console side by side, both live.
+     Each pane is the real page. The shop keeps its demo bar; the console asks for the API key once. */
+  :root { --bg:#0A2B29; --fg:#D7ECE9; --muted:#A9D6D1; --line:#3D6F6A; --pane:#ffffff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 13px/1.4 Inter, system-ui, sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 16px; padding: 8px 16px; flex-wrap: wrap; }
+  header b { letter-spacing: .08em; text-transform: uppercase; font-size: 11px; color: #7FD6CB; }
+  header .grow { flex: 1; min-width: 0; color: var(--muted); }
+  header a, header button { color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; text-decoration: none; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 8px 8px; min-height: 0; }
+  main.swap { direction: rtl; } main.swap > * { direction: ltr; }
+  section { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  section h2 { margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  section h2 a { margin-left: auto; color: var(--muted); font-weight: 400; }
+  iframe { flex: 1; width: 100%; border: 0; background: var(--pane); min-height: 0; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; grid-auto-rows: minmax(70vh, auto); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <b>Demo view</b>
+  <span class="grow">Customer and supervisor, live on the same API. Statuses update in both within a few seconds.</span>
+  <button id="swap" type="button">Swap sides</button>
+  <a href="/web/shop/">Shop only</a>
+  <a href="/console-ui/">Console only</a>
+</header>
+<main id="panes">
+  <section aria-label="Customer">
+    <h2>Customer · shop <a href="/web/shop/" target="_blank" rel="noopener">open in a new tab</a></h2>
+    <iframe src="/web/shop/" title="Customer shop"></iframe>
+  </section>
+  <section aria-label="Supervisor">
+    <h2>Supervisor · console <a href="/console-ui/" target="_blank" rel="noopener">open in a new tab</a></h2>
+    <iframe src="/console-ui/" title="Supervisor console"></iframe>
+  </section>
+</main>
+<script>
+  document.getElementById('swap').addEventListener('click', () => document.getElementById('panes').classList.toggle('swap'));
+</script>
+</body>
+</html>

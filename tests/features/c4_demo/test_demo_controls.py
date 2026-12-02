@@ -88,3 +88,41 @@ def test_policy_failure_on_reset_is_reported_separately(client, env, cheap_order
 
 def test_demo_controls_need_the_api_key(client):
     assert TestClient(app).post("/demo/reset").status_code == 401
+
+
+def test_reset_clears_demo_returns_so_a_rehearsal_can_run_again(wired_my, env, cheap_order):
+    """Riya's shirt: opened and resolved, reset, then opened and resolved again from scratch."""
+    me, keyed = wired_my
+    def run():
+        r = me.post("/my/returns", json={"order_id": "ORD-004871"})
+        assert r.status_code == 201, r.text
+        cid = r.json()["case_id"]
+        me.post(f"/my/returns/{cid}/reason", json={"chip": "size_fit"})
+        me.post(f"/my/returns/{cid}/condition", json={"condition": "tags_intact"})
+        assert me.post(f"/my/returns/{cid}/resolution", json={"type": "refund"}).status_code == 200
+        return cid
+    cid = run()
+    env.add(make_case(cheap_order, case_id="RET-NOT-DEMO"))          # someone else's case
+    assert me.post("/my/returns", json={"order_id": "ORD-004871"}).status_code == 409
+
+    body = keyed.post("/demo/reset").json()
+    assert cid in body["returns"]["cleared"] and "RET-NOT-DEMO" not in body["returns"]["cleared"]
+    assert env.store.get(cid) is None and env.store.get("RET-NOT-DEMO") is not None
+    assert me.get("/my/notifications").json()["notifications"] == []
+    assert run() == cid                                               # same order, fresh case, graph runs again
+
+
+@pytest.fixture
+def wired_my(client, env, tmp_path, monkeypatch):
+    from app.shared.case_store import get_case_store
+    from app.shared.deps import get_oms
+    from app.workflows.wiring import get_runner
+    monkeypatch.setenv("EVIDENCE_DIR", str(tmp_path / "evidence"))
+    prev = app.state.session_secret
+    app.state.session_secret = "test-session-secret"
+    app.dependency_overrides.update({get_case_store: lambda: env.store, get_oms: lambda: env.services.oms,
+                                     get_runner: lambda: env.runner})
+    me = TestClient(app)
+    assert me.post("/session", json={"customer_id": "CUST-01284"}).status_code == 201
+    yield me, client
+    app.state.session_secret = prev

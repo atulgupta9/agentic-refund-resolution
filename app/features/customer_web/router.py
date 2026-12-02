@@ -23,15 +23,18 @@ from app.clients.oms import OmsClient
 from app.features.c1_orders.router import customer_orders, session_customer
 from app.features.c2_intake.cases import (ConditionRequest, OpenReturn, add_evidence, case_id_for,
                                           load_case, open_return, set_condition)
-from app.features.c2_intake.classifier import ReasonClassifier, get_reason_classifier
+from app.features.c2_intake.classifier import ReasonClassifier, get_reason_classifier, llm_trace
 from app.features.c2_intake.router import ReasonRequest, set_reason
 from app.features.c3_status.handoff import HandoffRequest, Summarizer, get_crm, get_summarizer, request_handoff
 from app.features.c3_status.router import customer_view, notifications
+from app.features.c5_policy.answer import MAX_QUESTION, OFF_TOPIC, CaseQuestionAnswerer, get_case_answerer
 from app.features.c5_policy.service import PolicyService, get_policy_service
 from app.features.d1_eligibility.router import get_eligibility
-from app.shared.case import Case
+from app.shared.audit import audit
+from app.shared.case import Actor, Case
 from app.shared.case_store import CaseStore, get_case_store
 from app.shared.deps import get_oms
+from app.shared.trace import add_trace
 from app.workflows.runner import CaseRunner, RunnerError
 from app.workflows.wiring import get_runner
 
@@ -158,3 +161,32 @@ def my_handoff(case_id: str, body: Optional[HandoffRequest] = None, me: str = De
 @router.get("/notifications")
 def my_notifications(me: str = Depends(session_customer)) -> dict:
     return notifications(me)
+
+
+class MyQuestion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=MAX_QUESTION)
+
+
+@router.post("/returns/{case_id}/ask")
+def my_ask(case_id: str, body: MyQuestion, me: str = Depends(session_customer),
+           store: CaseStore = Depends(get_case_store), oms: OmsClient = Depends(get_oms),
+           svc: PolicyService = Depends(get_policy_service),
+           answerer: CaseQuestionAnswerer = Depends(get_case_answerer)) -> dict:
+    """A follow-up question in the chat. Facts come from the case; the policy part only if grounded."""
+    case = own(store, case_id, me)
+    try:
+        order = oms.order(case.order_id)
+    except MockApiError as e:
+        raise HTTPException(502, {"error": "oms_error", "message": e.message}) from None
+    with llm_trace(case.id, "case_question"):
+        a = answerer.answer(customer_view(case), order, body.question, svc)
+    add_trace(case, Actor.LLM if a.source == "llm" else Actor.CODE, "Customer question answered",
+              f"{a.source} · prompt {a.prompt}" + (f" · {', '.join(a.citations)}" if a.citations else ""))
+    audit(case.id, "LLM" if a.source == "llm" else "CODE", "Customer question answered", a.source,
+          prompt=a.prompt, citations=a.citations, blocked_reasons=a.reasons[:3])
+    store.save(case)
+    return {"case_id": case.id, "facts": a.facts, "policy": a.policy, "citations": a.citations,
+            "source": a.source, "offer_person": a.source not in ("llm", "off_topic"),
+            "message": OFF_TOPIC if a.source == "off_topic" else None}
