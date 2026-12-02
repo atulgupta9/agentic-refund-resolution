@@ -59,8 +59,11 @@ class ApiKeyMiddleware:
         self._state = state
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":  # lifespan and websocket scopes have no "path"; check the type first
+            await self.app(scope, receive, send)
+            return
         path = scope["path"]
-        if scope["type"] != "http" or path in OPEN_PATHS or path in SESSION_PATHS or SESSION_PATH_RE.match(path):
+        if path in OPEN_PATHS or path in SESSION_PATHS or SESSION_PATH_RE.match(path):
             await self.app(scope, receive, send)
             return
         if path == CONSOLE_UI or path.startswith(CONSOLE_UI + "/"):

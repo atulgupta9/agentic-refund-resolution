@@ -118,3 +118,11 @@ def test_demo_seed_creates_the_prototype_journeys(mock):
     assert first["J4"]["status"] == "ineligible"
     again = client.post("/console/demo/seed").json()["seeded"]
     assert again[0]["id"] != first["J1"]["id"]  # fresh ids each time
+
+
+def test_app_starts_with_its_lifespan(pricey):
+    """The key check must let the lifespan scope through: it has no path (regression from the merge with #13)."""
+    env, client = pricey
+    with TestClient(client.app, headers={"X-API-Key": KEY}) as c:  # the context manager runs startup and shutdown
+        assert c.get("/health").status_code == 200
+        assert c.get("/console/queue").status_code == 200
