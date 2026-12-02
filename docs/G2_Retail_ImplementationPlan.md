@@ -101,6 +101,7 @@ The SVG is the reference. It is local-first, with Azure equivalents in brackets.
 - **ADR-5 Refund retries.** Refund timeouts retry in the refund node with backoff and the same idempotency key, instead of the SVG's RabbitMQ refund queue. Reason: the retry and the approval share one checkpointed state store. RabbitMQ stays for pickup bookings. Deviation from the SVG.
 - **ADR-6 Audit store.** Append-only Postgres table for the capstone. The SVG's MinIO object lock is P2. Deviation from the SVG.
 - **ADR-7 Presenter mode dropped.** The prototype's presenter mode and trace panel are removed. The decision trace is shown in the supervisor's case view and in LangSmith. The payment-timeout toggle stays, as a demo control.
+- **ADR-8 Policy embeddings (proposed, needs team agreement).** The policy index uses OpenAI `text-embedding-3-small` (Azure OpenAI in the cloud) instead of the SVG's local bge-m3, stored in pgvector. Why: bge-m3 needs torch and about 2 GB on every laptop, and the Azure target already has Azure OpenAI. Policy text holds no personal data; search questions are guarded before they are embedded. The version filter stays in code, so ranking can never change which policy version is quoted (all 1,800 returns unchanged). Spot check: top-1 clause 10/15 with embeddings vs 3/15 with BM25 (`eval/policy_search/results/report.md`). Consequence: search needs an embedding key; without it, or if the database is down, it falls back to BM25. Details: `docs/G2_Retail_C5_VectorIndex.md`.
 
 ## 5. Shared contract (agreed on 30 Nov, morning)
 
