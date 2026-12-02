@@ -102,6 +102,7 @@ def test_resolution_takes_no_amount(me):
     ("post", "/my/returns/RET-004871/condition"), ("post", "/my/returns/RET-004871/evidence"),
     ("get", "/my/returns/RET-004871/eligibility"), ("get", "/my/returns/RET-004871/slots"),
     ("post", "/my/returns/RET-004871/resolution"), ("post", "/my/returns/RET-004871/handoff"),
+    ("post", "/my/returns/RET-004871/ask"),
 ])
 def test_every_customer_route_needs_a_session_and_the_key_is_not_enough(wired, method, path):
     assert getattr(TestClient(app), method)(path).status_code == 401

@@ -5,6 +5,9 @@ eligibility preview first and expects the matching outcome.
 """
 
 import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
 from app.clients.crm import CrmClient
 from app.clients.fraud import FraudClient
 from app.features.t1_fraud.routing import fraud_risk_scorer
@@ -70,3 +73,30 @@ def test_neha_is_refused_with_the_clause(wired, order_id, chip, condition, claus
     _, done = journey(signed_in("CUST-09004"), order_id, chip, condition)
     assert done["status"] == "ineligible"
     assert clause_part in done["eligibility"]["clause"] and done["eligibility"]["text"] in done["status_tag"]["text"]
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "Known bug (for O1/D2): a photo uploaded while the case is paused for evidence is lost on resume. "
+    "Resume writes back the case from the LangGraph checkpoint, which predates the upload; "
+    "o1_console._keep_evidence_requests keeps the evidence request but not case.photos (nor traces "
+    "added while paused). Remove this mark once the resume path keeps them."))
+def test_evidence_photo_survives_the_supervisors_approval(wired):
+    """Request evidence (console), upload (shop), approve (console): the photo stays on the case."""
+    from tests.features.customer_web.test_my_api import PNG
+    keyed = TestClient(app, headers={"X-API-Key": KEY})
+    me = signed_in("CUST-09003")
+    _, done = journey(me, "ORD-010503", "size_fit", "tags_intact")
+    cid = done["case_id"]
+    assert done["status"] == "pending_risk"
+    r = keyed.post(f"/console/cases/{cid}/decision",
+                   json={"decision": "request_evidence", "by": "meera.nair", "reason": "Photo of the tags, please"})
+    assert r.status_code == 200, r.text
+    assert me.get(f"/my/returns/{cid}").json()["status"] == "evidence"
+    assert me.post(f"/my/returns/{cid}/evidence", files={"photo": ("t.png", PNG, "image/png")}).status_code == 201
+    r = keyed.post(f"/console/cases/{cid}/decision", json={"decision": "approve", "by": "meera.nair"})
+    assert r.status_code == 200, r.text
+    case = wired.store.get(cid)
+    assert case.status.value == "approved"
+    assert len(case.photos) == 1, "the photo added while paused was lost on resume"
+    assert any(t.title == "Evidence received" for t in case.trace)
+    wired.booker.wait()
