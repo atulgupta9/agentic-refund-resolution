@@ -1,6 +1,6 @@
 # G2 Retail: Evaluation Report (O3)
 
-Owner: Labeeb (evaluation and observability). Data: synthetic only. Run date: 1 Dec 2026.
+Owner: Labeeb (evaluation and observability). Data: synthetic only. Run date: 1 Dec 2026. Re-run on 2 Dec 2026 on current code: same results. See §12.
 
 ## 1. What was evaluated
 
@@ -54,7 +54,7 @@ Other measures, full set:
 - Route matches `expected_route`: 99.6% (1793/1800). The 7 differences are explained in §5.1.
 - Auto-approved with no person (narrower than the headline): 70.8% of all genuine returns (1225/1730; CI 68.6–72.9%), or 83.2% of eligible genuine returns (1225/1472). The slide shows both (§7).
 - Genuine eligible returns that waited for a person (risk review or approval above the limit): 16.8% (247/1472). These are slower, not refused.
-- Per-case latency in-process, with the mocks on localhost, full set: p95 between 12 ms and 27 ms depending on the machine (p50 7–20 ms). The committed `metrics.json` has the latest run. **This is not the load-test number.**
+- Per-case latency in-process, with the mocks on localhost, full set: p95 between 12 ms and 27 ms depending on the machine (p50 7–20 ms). The 2 Dec re-run on a Windows laptop gave p95 132 ms (p50 76 ms) and a 174 s wall time for the 1,800 cases, against about 16 s in the earlier committed run. The counts are identical, so the gap is machine load or timing, not the logic. Treat this figure as noisy. The committed `metrics.json` has the latest run. **This is not the load-test number.**
 
 ## 3. Metric definitions
 
@@ -101,14 +101,14 @@ Every miss had a medium or low band. The routing sends only the **high** band to
 
 ### 5.3 Why 100% eligibility is not the whole story
 
-D1 was written from the policy PDFs and tested against these same labels (`tests/features/d1_eligibility/test_ground_truth.py`). So 100% shows that the rules engine implements the policy. It is not a held-out test of judgement. The real risk is upstream, in **intake**: the LLM must turn the customer's free text into a reason code. In this run the reason code comes from `reason_label_gt`, because the intake endpoint (C2) is not built yet. When C2 lands, run the same harness with intake in the loop. The reason-classification accuracy (C2-01) then becomes the number that moves eligibility.
+D1 was written from the policy PDFs and tested against these same labels (`tests/features/d1_eligibility/test_ground_truth.py`). So 100% shows that the rules engine implements the policy. It is not a held-out test of judgement. The real risk is upstream, in **intake**: the LLM must turn the customer's free text into a reason code. In this run the reason code comes from `reason_label_gt`. C2 intake is now built, but the harness does not call it yet, so this run does not test intake. Run the same harness with intake in the loop before relying on the 100%. The reason-classification accuracy (C2-01) is the number that moves eligibility: 142/144 on every distinct reason text, from a live run (`eval/intake/results/all_distinct`).
 
 ## 6. Limits of this run (stated plainly)
 
-1. **Cases are seeded into the case store.** `POST /returns` (C2 intake) is not built yet, so the harness creates the case and then calls the real resolution, eligibility and approval routes.
+1. **Cases are seeded into the case store.** C2 intake is built (`POST /returns`, commit 2ad27ee), but the harness does not call it yet. It creates the case directly, then calls the real resolution, eligibility and approval routes.
 2. **Reason codes come from labels**, as in §5.3.
 3. **The fraud band comes from the dataset** through the mock's `/fraud/score` (`source: dataset`), because the case ID equals the return ID. T1's re-scoring is not in the loop.
-4. **No load test yet.** The latency above is in-process and per case. The 5x Locust run (O3-03) is next.
+4. **Load test done (O3-03).** The 5x Locust run gave p95 29 ms per conversation with 0 failures (§2). The per-case latency above is in-process and is not the load-test number.
 5. **Single-process, in-memory stack** (InMemory checkpointer and case store; pickups booked by the inline booker). The Postgres and RabbitMQ paths are tested separately in `tests/integration/`.
 
 ## 7. Numbers for deck slide 12 ("To report" rows)
@@ -146,7 +146,7 @@ Demo-breaking findings. Both are now fixed; all five prototype orders match thei
 - **Traces: LangSmith** (ADR-4). Each graph run is one root run, named `return-case <id> · start` or `· resume-approve`, and tagged with the case ID. Each graph node is a child run. Each call to OMS, CRM, fraud, payments, WMS or logistics is a "tool" run under its node. API runs record method, path, status and latency only; bodies are never sent, because the OMS order carries a payment token. `tests/features/test_o2_tracing.py` checks the tree and checks that no token leaves, using a local fake LangSmith server. `GET /observability/cases/{id}/traces?links=true` returns the run IDs and links for the console.
 - **Live:** LangSmith APAC region (`LANGSMITH_ENDPOINT=https://apac.api.smith.langchain.com`). `python -m eval.check_langsmith` checks a key without printing it.
 - **Dashboard: LangSmith's monitoring view** for the project `cartnova-returns-g2` (screenshot: `docs/evidence/G2_Retail_O2_dashboard.png`). Over 7 days it shows about 1.9K traces succeeded and 1 failed (`RET-DEMO-J5` on 1 Dec, before the in-transit fix). p99 trace latency is under 0.1 s, cost is $0.00, and calls are counted per enterprise API. The full 1,800-case run on 2 Dec sent 1,886 root traces (1,800 starts and 86 supervisor approvals) with 0 errors. It shows trace volume, latency, error rate, and token cost once LLM steps exist. p95 under load comes from the Locust report. Prometheus and Grafana are P1 in the plan. They are not built; the deck names them as the production path.
-- **Cost per conversation:** there are no LLM calls yet (intake is not built), so the model cost is ₹0 today. The ROI number uses compute cost per conversation (load-test throughput against an instance price) plus intake tokens × model price once C2 lands.
+- **Cost per conversation:** the eval makes no LLM calls, because the harness does not call intake. Model cost in the eval is ₹0. The ROI number uses compute cost per conversation (load-test throughput against an instance price) plus intake tokens × model price once C2 lands.
 - **Cache hit rate:** not measured. There is no cache in the stack (Valkey is P1).
 
 ## 10. Failure drill: payment API timeouts
@@ -168,5 +168,20 @@ Live demo: the console's "Payment API: time out on next refund" calls `POST /dem
 
 ## 11. Drift and alerts
 
-- **Drift (O3-04).** `python -m eval.drift_check` compares the latest month's return reasons with the months before. Nov 2026 (162 returns, data ends 22 Nov) against Jul 2025 to Oct 2026 (1,638): PSI 0.023 (below 0.1 means stable), chi-square p = 0.83. **No drift.** It uses `reason_label_gt`; once intake (C2) is live, it should use the intake's predicted reason. Report: `eval/results/drift/report.md`.
+- **Drift (O3-04).** `python -m eval.drift_check` compares the latest month's return reasons with the months before. Nov 2026 (162 returns, data ends 22 Nov) against Jul 2025 to Oct 2026 (1,638): PSI 0.023 (below 0.1 means stable), chi-square p = 0.83. **No drift.** It uses `reason_label_gt`; C2 intake is live in the app, so once the harness runs intake, this should use the intake's predicted reason. Report: `eval/results/drift/report.md`.
 - **Alerts (O2-03).** `infra/alerts/rules.yml` sets the thresholds: error rate above 2%, p95 above 4 s, cost per conversation spike, policy feed older than 24 h or out of sync with D1. `python -m eval.check_alerts` checks the same thresholds against the eval, the load test and `GET /policies/active`: none firing. Cost has no data yet because no LLM step runs.
+
+## 12. Status on 2 Dec 2026 (re-run)
+
+Re-run on the current code (commit 7bbd2e3): `python -m eval.run_eval` (40 cases) and `python -m eval.run_eval --set full` (1,800 cases), plus `pytest eval -q` (15 passed, 1 skipped). Every number in §2 and §4 matches the 1 Dec run. The eval gate passes.
+
+Closed since 1 Dec:
+
+- **Load test at 5x (O3-03).** Done: p95 29 ms per conversation, 0 failures (`eval/results/load_test/report.md`). §6 item 4 is updated.
+- **C2 intake built (C2-01 to C2-03, commit 2ad27ee).** The classifier scores 142/144 on every distinct reason text (`eval/intake/results/all_distinct`). Those two misses are "Not satisfied, refund please", labelled `other` and read as `changed_mind`.
+
+Still open:
+
+- **Intake in the loop (§5.3, §6 items 1 and 2).** The harness still seeds cases and takes reason codes from `reason_label_gt`. The 100% eligibility result therefore assumes correct intake. To close this, the harness must call `POST /returns`, `POST /returns/{id}/condition` and `POST /returns/{id}/reason` with the labelled reason text, and then score the predicted reason. That run needs `OPENAI_API_KEY`, which was not set when this re-run was done.
+- **Drift on the intake's predicted reason (O3-04).** It depends on the item above.
+- **Curveball before and after the hot-swap (N-02) and signed checklists (X-04).** These are not part of the O3 eval. X-04 needs this report's evidence, and this report now has it.

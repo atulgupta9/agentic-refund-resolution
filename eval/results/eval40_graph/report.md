@@ -1,6 +1,6 @@
 # Eval run: eval40 · target `graph`
 
-Run at 2026-12-02T05:17:09+00:00 · 40 cases · wall time 1.1 s
+Run at 2026-12-02T11:58:29+00:00 · 40 cases · wall time 6.4 s
 
 ## Targets
 
@@ -24,7 +24,7 @@ Run at 2026-12-02T05:17:09+00:00 · 40 cases · wall time 1.1 s
 - Mock payments state cross-check: mock recorded 18 refunds+credits; spy saw 18 calls (match)
 - Policy conflicts from the C5 knowledge step: 0 of 40
 - Errors: none
-- Latency per case: p50 5.7 ms, p95 7.9 ms, max 70.1 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
+- Latency per case: p50 59.6 ms, p95 126.7 ms, max 428.4 ms (per case, in-process stack with the mock APIs on localhost; not a load test)
 
 ## Mismatches
 

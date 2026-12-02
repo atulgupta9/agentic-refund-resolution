@@ -38,9 +38,9 @@
     ]
   },
   "latency_ms": {
-    "p50": 0.003,
-    "p95": 0.005,
-    "max": 0.02,
+    "p50": 0.007,
+    "p95": 0.012,
+    "max": 0.051,
     "note": "per case, in-process stack with the mock APIs on localhost; not a load test"
   },
   "targets": {
@@ -68,8 +68,8 @@
       "note": "not measured by this target"
     }
   },
-  "run_at": "2026-12-01T12:31:36+00:00",
-  "wall_s": 0.16,
+  "run_at": "2026-12-02T10:54:10+00:00",
+  "wall_s": 0.35,
   "caveats": [
     "Cases are seeded into the case store: the intake endpoint (C2, POST /returns) is not built yet.",
     "Reason codes come from reason_label_gt because the LLM intake is not in the loop.",
