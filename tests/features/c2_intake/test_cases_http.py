@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.features.c2_intake.classifier import ReasonClassifier, get_reason_classifier
 from app.main import app
+from app.shared.audit import memory_events
 from app.shared.case_store import get_case_store
 from app.shared.deps import get_oms
 from app.workflows.wiring import get_runner
@@ -130,3 +131,54 @@ def test_non_image_and_oversized_photos_are_refused(client, order):
 
 def test_intake_routes_need_the_api_key(client, order):
     assert TestClient(app).post("/returns", json={"customer_id": "c", "order_id": "o"}).status_code == 401
+
+
+def _scored_item_missing_case(client, env, order):
+    """An item-missing case with a score, taken before any photo (the mock adds 0.6 for no photo)."""
+    # The shared env stubs the risk step (fixed band, no score). These tests need the real scorer.
+    from app.features.t1_fraud.routing import fraud_risk_scorer
+
+    env.runner.services.risk = fraud_risk_scorer(env.runner.services.fraud)
+    cid = open_case(client, order)
+    case = env.store.get(cid)
+    case.reason = "item_missing"
+    case.condition = "tags_intact"
+    case.risk = env.runner.services.risk(case, {"amount_inr": case.item.price}, 0)
+    env.store.save(case)
+    return cid
+
+
+def test_evidence_upload_rescores_a_scored_case(client, env, order):
+    cid = _scored_item_missing_case(client, env, order)
+    before = env.store.get(cid).risk
+    assert before.score is not None
+
+    assert client.post(f"/returns/{cid}/evidence", files={"photo": ("x.png", PNG, "image/png")}).status_code == 201
+
+    case = env.store.get(cid)
+    assert case.risk.score < before.score, "the first photo removes the no-photo bump, so the score must fall"
+    assert any(t.title == "Re-score after evidence" and "photos 1" in t.detail for t in case.trace)
+    assert any(e["action"] == "Re-score after evidence" for e in memory_events(cid))
+
+
+def test_evidence_on_an_unscored_case_does_not_score_it(client, env, order):
+    cid = open_case(client, order)
+    assert client.post(f"/returns/{cid}/evidence", files={"photo": ("x.png", PNG, "image/png")}).status_code == 201
+    assert env.store.get(cid).risk is None
+
+
+def test_crm_outage_keeps_the_previous_score_and_says_so(client, env, order, monkeypatch):
+    from app.clients.base import MockApiError
+
+    cid = _scored_item_missing_case(client, env, order)
+    before = env.store.get(cid).risk
+
+    def down(customer_id):
+        raise MockApiError(503, "crm_unavailable", "CRM is down")
+
+    monkeypatch.setattr(env.runner.services.crm, "customer_profile", down)
+    assert client.post(f"/returns/{cid}/evidence", files={"photo": ("x.png", PNG, "image/png")}).status_code == 201
+
+    case = env.store.get(cid)
+    assert case.risk == before and len(case.photos) == 1
+    assert any(t.title == "Re-score skipped" for t in case.trace)

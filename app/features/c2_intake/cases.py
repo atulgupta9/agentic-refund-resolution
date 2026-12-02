@@ -15,17 +15,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Optional
 
+import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.clients.base import MockApiError
 from app.clients.oms import OmsClient
 from app.features.c2_intake.guard import guard_text
+from app.features.t1_fraud.routing import rescore_after_evidence
 from app.shared.audit import audit
 from app.shared.case import Actor, Case, CaseStatus, Item, OrderDates
 from app.shared.case_store import CaseStore, get_case_store
 from app.shared.deps import get_oms
 from app.shared.trace import add_trace
+from app.workflows.runner import CaseRunner
+from app.workflows.wiring import get_runner
 
 router = APIRouter(tags=["c2-intake"])
 
@@ -143,9 +147,22 @@ def _image_type(head: bytes) -> Optional[str]:
     return None
 
 
+def _rescore(case: Case, runner: CaseRunner) -> None:
+    """Re-score a case that already has a score (T1-02). A CRM or fraud outage keeps the old score, traced."""
+    try:
+        profile = runner.services.crm.customer_profile(case.customer_id) or {}
+        returns_90d = int(profile.get("returns_last_90d") or 0)
+        assert runner.services.risk is not None
+        rescore_after_evidence(case, runner.services.risk, returns_90d)
+    except (MockApiError, httpx.HTTPError):
+        add_trace(case, Actor.ML, "Re-score skipped", "scoring service unavailable; previous score kept")
+        audit(case.id, "ML", "Re-score skipped", "service unavailable")
+
+
 @router.post("/returns/{case_id}/evidence", status_code=201)
 async def add_evidence(case_id: str, photo: UploadFile = File(...),
-                       store: CaseStore = Depends(get_case_store)) -> dict:
+                       store: CaseStore = Depends(get_case_store),
+                       runner: CaseRunner = Depends(get_runner)) -> dict:
     case = load_case(store, case_id)
     if case.status in EVIDENCE_CLOSED:
         raise _error(409, "case_closed", f"the case is {case.status.value}; no more evidence can be added")
@@ -164,5 +181,7 @@ async def add_evidence(case_id: str, photo: UploadFile = File(...),
     case.photos.append(ref)
     add_trace(case, Actor.CODE, "Evidence received", f"photo {len(case.photos)} · {ext} · {len(data):,} bytes")
     audit(case.id, "CODE", "Evidence received", ref, bytes=len(data))
+    if case.risk is not None:
+        _rescore(case, runner)
     store.save(case)
     return {"case_id": case.id, "photos": case.photos}

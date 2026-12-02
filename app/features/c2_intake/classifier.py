@@ -9,6 +9,7 @@ The model never guesses for the customer, and `reason_label_gt` is never read he
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -131,10 +132,31 @@ class ReasonClassifier:
 
 
 def openai_client_from_env() -> Any:
+    """The OpenAI client for every C2/C3/C5 model call. When LangSmith tracing is on (O2-01), it is
+    wrapped so each call shows up with its prompt, reply, tokens and cost. Only guarded, masked
+    text is ever sent, so only that is traced."""
     if not os.environ.get("OPENAI_API_KEY", "").strip():
         return None
     from openai import OpenAI
-    return OpenAI(timeout=float(os.environ.get("OPENAI_TIMEOUT_S", "15")), max_retries=1)
+
+    from app.features.o2_observability.tracing import tracing_enabled
+    client = OpenAI(timeout=float(os.environ.get("OPENAI_TIMEOUT_S", "15")), max_retries=1)
+    if tracing_enabled():
+        from langsmith.wrappers import wrap_openai
+        client = wrap_openai(client)
+    return client
+
+
+def llm_trace(case_id: str, step: str):
+    """Tags the model calls made inside it with the case, so LangSmith groups a return's graph runs
+    and model calls in one thread (`thread_id` is the key the graph's runs use too). A no-op when
+    tracing is off."""
+    from app.features.o2_observability.tracing import project_name, tracing_enabled
+    if not tracing_enabled():
+        return contextlib.nullcontext()
+    from langsmith import tracing_context
+    return tracing_context(project_name=project_name(), tags=["cartnova", "llm", step],
+                           metadata={"case_id": case_id, "thread_id": case_id, "step": step})
 
 
 @lru_cache(maxsize=1)

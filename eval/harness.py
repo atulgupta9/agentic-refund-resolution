@@ -406,6 +406,10 @@ def score(cases: list[dict], results: list[dict], money_calls: Iterable[MoneyCal
 
     if target == "graph":
         m["errors"] = [x["case_id"] for x in rows if x["error"]]
+        # C5: the knowledge step writes a "Policy conflict" trace line when the live policy set does not
+        # back D1's clause. Such a case waits for a person instead of being refused.
+        conflicts = [r.get("case_id") for r in results if any(t.get("title") == "Policy conflict" for t in (r.get("trace") or []))]
+        m["policy_conflicts"] = {"value": len(conflicts), "cases": conflicts}
         m["route_accuracy"] = _rate(sum(x["route_ok"] for x in rows), n)
 
         genuine = [x for x in rows if x["abuse_label"] == 0]

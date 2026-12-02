@@ -8,6 +8,7 @@ langgraph-checkpoint-postgres==3.2.1
 psycopg[binary]==3.3.9
 pika==1.5.0
 pypdf==7.1.1
+locust==2.47.0
 openai==3.62.2
 PyYAML==6.0.4
 python-multipart==0.0.34
@@ -16,3 +17,5 @@ presidio-anonymizer==2.2.366
 spacy==3.8.18
 # spaCy model for Presidio (C2-02), pinned by URL so pip installs it
 en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+# LangSmith tracing of the OpenAI calls (O2-01); also pulled in by LangGraph
+langsmith==0.16.3

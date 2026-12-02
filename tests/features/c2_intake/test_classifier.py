@@ -108,3 +108,19 @@ def test_route_chips_and_classifier_codes_are_the_same_set():
 
     from app.features.c2_intake.router import ReasonCode
     assert set(get_args(ReasonCode)) == set(REASON_CODES)
+
+
+def test_openai_client_is_traced_only_when_langsmith_is_on(monkeypatch):
+    from app.features.c2_intake.classifier import llm_trace, openai_client_from_env
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("LANGSMITH_TRACING", "false")
+    plain = openai_client_from_env()
+    assert type(plain).__name__ == "OpenAI"
+    with llm_trace("RET-1", "intake_reason"):          # a no-op without tracing
+        pass
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "test-ls-key")
+    traced = openai_client_from_env()
+    import inspect
+    assert inspect.ismethod(plain.chat.completions.create)            # the SDK's own method
+    assert not inspect.ismethod(traced.chat.completions.create)       # replaced by wrap_openai's tracer

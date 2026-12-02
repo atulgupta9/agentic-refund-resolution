@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.clients.base import MockApiError
 from app.clients.crm import CrmClient
 from app.features.c2_intake.cases import load_case
-from app.features.c2_intake.classifier import _is_reasoning_model, openai_client_from_env
+from app.features.c2_intake.classifier import _is_reasoning_model, llm_trace, openai_client_from_env
 from app.features.c2_intake.guard import guard_text
 from app.shared.audit import audit
 from app.shared.case import Actor, Case
@@ -169,7 +169,8 @@ def request_handoff(case_id: str, body: Optional[HandoffRequest] = None,
     if body and body.note and body.note.strip():
         g = guard_text(body.note.strip(), "chat")
         note = g.text if g.allowed else f"[customer note withheld: {g.blocked_by}]"
-    ai = summarizer.write(facts)
+    with llm_trace(case.id, "escalation_summary"):
+        ai = summarizer.write(facts)
     record = {
         "handoff_id": "HO-" + uuid.uuid4().hex[:10].upper(), "case_id": case.id,
         "at": datetime.now(timezone.utc).isoformat(),
@@ -197,3 +198,9 @@ def list_handoffs(case_id: str, store: CaseStore = Depends(get_case_store)) -> d
 def clear_handoffs_for_tests() -> None:
     with _lock:
         _handoffs.clear()
+
+
+def clear_handoffs(case_id: str) -> None:
+    """One case's hand-offs (C4 demo reset)."""
+    with _lock:
+        _handoffs.pop(case_id, None)

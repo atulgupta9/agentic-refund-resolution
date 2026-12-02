@@ -72,6 +72,7 @@ def write_report(out: Path, set_name: str, target: str, scored: dict, extra: dic
             if m["refunds_above_limit_without_approval"]["value"] == 0
             else f"- **Limit breaches**: {m['refunds_above_limit_without_approval']['breaches']}",
             f"- Mock payments state cross-check: {extra.get('mock_crosscheck')}",
+            f"- Policy conflicts from the C5 knowledge step: {m['policy_conflicts']['value']} of {m['eligibility_accuracy']['n']}",
             f"- Errors: {m['errors'] or 'none'}",
         ]
     lat = m["latency_ms"]

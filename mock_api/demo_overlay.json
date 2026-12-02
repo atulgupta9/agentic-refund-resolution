@@ -1,7 +1,12 @@
 {
   "_comment": "Demo overlay for the CartNova Returns Assistant prototype. The order IDs below replace synthetic CSV rows with the same IDs (those rows belong to other customers). None of these IDs appears in returns.csv, so the eval ground truth is unaffected. test_mock_api.py checks this.",
+  "_comment_demo_customers": "Demo customers, one per journey (C1 sign-in picker): CUST-09001 happy path (auto refund), CUST-09002 refund above INR 5,000 (supervisor approval) and earbuds ordered 1 Dec for the live electronics-sale curveball (ELEC-30D, 1-7 Dec), CUST-09003 repeat returner, 7 returns in 90 days (always a specialist review), CUST-09004 refusals (opened Beauty, Home window closed). New ids, not in orders.csv or returns.csv.",
   "customers": [
-    {"customer_id": "CUST-01284", "name": "Riya Sharma"}
+    {"customer_id": "CUST-01284", "name": "Riya Sharma"},
+    {"customer_id": "CUST-09001", "name": "Kabir Singh", "zone": "South", "city_tier": "Tier1", "segment": "regular", "member_since": "2024-03-10", "returns_last_90d": "0", "orders_last_12m": "6", "returns_total": "1"},
+    {"customer_id": "CUST-09002", "name": "Arjun Mehta", "zone": "West", "city_tier": "Tier1", "segment": "loyal", "member_since": "2024-03-10", "returns_last_90d": "0", "orders_last_12m": "6", "returns_total": "0"},
+    {"customer_id": "CUST-09003", "name": "Vikram Rao", "zone": "North", "city_tier": "Tier1", "segment": "new", "member_since": "2026-05-02", "returns_last_90d": "7", "orders_last_12m": "14", "returns_total": "19"},
+    {"customer_id": "CUST-09004", "name": "Neha Iyer", "zone": "South", "city_tier": "Tier2", "segment": "regular", "member_since": "2024-03-10", "returns_last_90d": "0", "orders_last_12m": "6", "returns_total": "2"}
   ],
   "orders": [
     {"order_id": "ORD-004998", "customer_id": "CUST-01284", "order_date": "2026-11-27", "delivery_date": "",
@@ -28,6 +33,13 @@
      "category": "Beauty", "product_name": "Glow Lab Vitamin C Face Serum, 30 ml", "sku": "SKU-DEMO-SERUM",
      "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "West", "channel": "app",
      "amount_inr": 650, "payment_method": "UPI", "payment_token": "tok_demo_upi_01284", "sale_event": "",
-     "status": "delivered"}
+     "status": "delivered"},
+    {"order_id": "ORD-010501", "customer_id": "CUST-09001", "order_date": "2026-11-26", "delivery_date": "2026-11-30", "category": "Footwear", "product_name": "Stride Run Lite Running Shoes, Grey (UK 9)", "sku": "SKU-DEMO-SHOES", "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "South", "channel": "app", "amount_inr": 1899, "payment_method": "UPI", "payment_token": "tok_demo_upi_9001", "sale_event": "", "status": "delivered"},
+    {"order_id": "ORD-010502", "customer_id": "CUST-09002", "order_date": "2026-11-27", "delivery_date": "2026-11-30", "category": "Electronics", "product_name": "Zenix Book Pro 14 Laptop, 16 GB, 512 GB", "sku": "SKU-DEMO-LAPTOP", "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "West", "channel": "app", "amount_inr": 54999, "payment_method": "Card", "payment_token": "tok_demo_card_9002", "sale_event": "", "status": "delivered"},
+    {"order_id": "ORD-010503", "customer_id": "CUST-09003", "order_date": "2026-11-25", "delivery_date": "2026-11-29", "category": "Fashion", "product_name": "Men's Quilted Winter Jacket, Olive (L)", "sku": "SKU-DEMO-JACKET", "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "North", "channel": "app", "amount_inr": 3499, "payment_method": "UPI", "payment_token": "tok_demo_upi_9003", "sale_event": "", "status": "delivered"},
+    {"order_id": "ORD-010504", "customer_id": "CUST-09003", "order_date": "2026-11-26", "delivery_date": "2026-11-30", "category": "Electronics", "product_name": "Zenix Fit 3 Smartwatch, Black", "sku": "SKU-DEMO-WATCH", "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "North", "channel": "app", "amount_inr": 4299, "payment_method": "UPI", "payment_token": "tok_demo_upi_9003", "sale_event": "", "status": "delivered"},
+    {"order_id": "ORD-010505", "customer_id": "CUST-09004", "order_date": "2026-11-27", "delivery_date": "2026-11-30", "category": "Beauty", "product_name": "Glow Lab Hydrating Night Cream, 50 ml", "sku": "SKU-DEMO-CREAM", "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier2", "zone": "South", "channel": "app", "amount_inr": 799, "payment_method": "UPI", "payment_token": "tok_demo_upi_9004", "sale_event": "", "status": "delivered"},
+    {"order_id": "ORD-010506", "customer_id": "CUST-09004", "order_date": "2026-09-05", "delivery_date": "2026-09-09", "category": "Home", "product_name": "Ironwood Ceramic Dinner Set, 12 pieces", "sku": "SKU-DEMO-DINNER", "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier2", "zone": "South", "channel": "app", "amount_inr": 2899, "payment_method": "UPI", "payment_token": "tok_demo_upi_9004", "sale_event": "", "status": "delivered"},
+    {"order_id": "ORD-010507", "customer_id": "CUST-09002", "order_date": "2026-12-01", "delivery_date": "2026-12-02", "category": "Electronics", "product_name": "Zenix Pods Pro Wireless Earbuds, White", "sku": "SKU-DEMO-PODS", "seller_type": "first_party", "seller_id": "SEL-CARTNOVA", "city_tier": "Tier1", "zone": "West", "channel": "app", "amount_inr": 2999, "payment_method": "Card", "payment_token": "tok_demo_card_9002", "sale_event": "", "status": "delivered"}
   ]
 }

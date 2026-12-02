@@ -57,6 +57,11 @@ class InMemoryCaseStore:
             rows = list(self._rows.values())
         return [Case.model_validate_json(r) for r in rows]
 
+    def delete(self, case_id: str) -> None:
+        """Remove one case (C4 demo reset only)."""
+        with self._lock:
+            self._rows.pop(case_id, None)
+
 
 class PostgresCaseStore:
     """One row per case in `cases(id, body jsonb, updated_at)`. Needs psycopg and a database."""
@@ -82,6 +87,12 @@ class PostgresCaseStore:
             row = conn.execute("SELECT body::text FROM cases WHERE id = %s", (case_id,)).fetchone()
         return Case.model_validate_json(row[0]) if row else None
 
+    def all(self) -> list[Case]:
+        """Every case, for the supervisor console's queue (O1)."""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT body::text FROM cases ORDER BY updated_at").fetchall()
+        return [Case.model_validate_json(r[0]) for r in rows]
+
     _UPSERT = (
         "INSERT INTO cases (id, body) VALUES (%s, %s::jsonb) "
         "ON CONFLICT (id) DO UPDATE SET body = EXCLUDED.body, updated_at = now()"
@@ -90,6 +101,11 @@ class PostgresCaseStore:
     def save(self, case: Case) -> None:
         with self._connect() as conn:
             conn.execute(self._UPSERT, (case.id, case.model_dump_json()))
+
+    def delete(self, case_id: str) -> None:
+        """Remove one case (C4 demo reset only)."""
+        with self._connect() as conn:
+            conn.execute("DELETE FROM cases WHERE id = %s", (case_id,))
 
     def update(self, case_id: str, mutate: Mutate) -> Optional[Case]:
         """Row lock for the duration, so a concurrent writer waits instead of overwriting."""
