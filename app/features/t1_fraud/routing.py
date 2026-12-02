@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Callable, Literal, Optional
 
 from app.clients.fraud import FraudClient
+from app.shared.audit import audit
 from app.shared.case import Actor, Case, CaseStatus, Risk, TraceEvent
 from app.shared.constants import RETURNS_90D_HUMAN_THRESHOLD
 
@@ -113,3 +114,42 @@ def fraud_risk_scorer(fraud: FraudClient) -> RiskScorer:
         return Risk(band=fs.band, score=fs.score, signals=signals)
 
     return score
+
+
+def rescore_after_evidence(case: Case, scorer: RiskScorer, returns_90d: int) -> bool:
+    """Score the case again after evidence is added (T1-02). Returns True if the band or score changed.
+
+    A case with no score yet is left alone: the graph scores it, with whatever evidence it has, when it runs.
+    The route is not changed here. A case the graph has parked (pending_approval or pending_risk) is
+    still waiting for a person, and a route change would not move the paused graph. If the new band
+    would send the case to a person, the trace says so for the reviewer.
+    """
+    if case.risk is None or case.item is None:
+        return False
+    before = case.risk
+    after = scorer(case, {"amount_inr": case.item.price}, returns_90d)
+    case.risk = after
+    changed = (before.band, before.score) != (after.band, after.score)
+
+    score_before = "n/a" if before.score is None else f"{before.score:.2f}"
+    score_after = "n/a" if after.score is None else f"{after.score:.2f}"
+    case.trace.append(
+        TraceEvent(
+            case_id=case.id,
+            actor=Actor.ML,
+            title="Re-score after evidence",
+            detail=f"band {before.band} to {after.band} · score {score_before} to {score_after} · "
+                   f"photos {len(case.photos)}",
+        )
+    )
+    audit(case.id, "ML", "Re-score after evidence", str(after.band), changed=changed, photos=len(case.photos))
+    if route_for_risk(after.band or "", returns_90d) == "human_risk" and case.route == "approval":
+        case.trace.append(
+            TraceEvent(
+                case_id=case.id,
+                actor=Actor.RULES,
+                title="Routing note",
+                detail="new band needs risk review; route kept (the approval gate still applies)",
+            )
+        )
+    return changed
