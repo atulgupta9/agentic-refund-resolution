@@ -17,7 +17,7 @@ Agentic refund resolution for the CartNova returns case (Group 2, retail). A cus
 
 ## Requirements
 
-- Python 3.12. System Python 3.9 is too old.
+- Python 3.12
 - Docker, only if you want the Postgres and RabbitMQ services. The in-memory stack runs without them.
 
 ## Setup
