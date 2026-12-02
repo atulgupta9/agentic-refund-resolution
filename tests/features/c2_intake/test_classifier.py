@@ -101,3 +101,10 @@ def test_prompt_loads_with_every_code():
     assert p.label == "intake_reason v1.0.0"
     assert all(f"- {code}:" in p.system for code in REASON_CODES)
     assert "{reason_text}" in p.user_template
+
+
+def test_route_chips_and_classifier_codes_are_the_same_set():
+    from typing import get_args
+
+    from app.features.c2_intake.router import ReasonCode
+    assert set(get_args(ReasonCode)) == set(REASON_CODES)
