@@ -398,8 +398,26 @@ document.addEventListener('submit', e => {
   userSays(v);
   const p = V.chips;
   if (p && p.text) { V.chips = null; p.res({ text: v }); }
-  else if (V.caseId) push('bot', 'Thanks. If you want a person to look at this, use "Talk to a person".');
+  else if (V.caseId) askQuestion(v);
 });
+
+/* A follow-up question (C5 knowledge agent): the facts come from the case; the policy part is
+   shown only if it passed the grounding checks on the server. Otherwise a person is offered. */
+async function askQuestion(q) {
+  const tok = V.flow;
+  V.typing = true; refreshChat();
+  try {
+    const r = await my('POST', `/returns/${V.caseId}/ask`, { question: q });
+    if (tok !== V.flow) return;
+    V.typing = false;
+    const policy = r.policy ? `<p>${esc(r.policy)}</p>` : `<p>I can't confirm the policy wording for that here. A team member can help.</p>`;
+    push('bot', `<p>${esc(r.facts)}</p>${policy}`);
+    if (r.offer_person && !V.chips) {
+      const x = await ask([{ v: 'human', label: 'Talk to a person', pri: true }, { v: 'no', label: 'No, thanks' }]);
+      if (tok === V.flow && x.v === 'human') await handoff(q);
+    }
+  } catch (e) { V.typing = false; if (tok === V.flow) push('bot', errorCard(e), { wide: true }); }
+}
 
 /* ---------------------------------------------------------------- C4 demo bar (API key, memory only) */
 function withKey(fn) {
