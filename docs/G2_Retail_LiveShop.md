@@ -19,7 +19,7 @@ services. The offline prototype is still at `web/index.html` (also served at `/w
    - **Riya Sharma** (CUST-01284): all journeys (shirt auto refund, phone approval, cookware, serum, earbuds in transit)
    - **Kabir Singh** (CUST-09001): happy path, running shoes, auto refund
    - **Arjun Mehta** (CUST-09002): ₹54,999 laptop, supervisor approval; earbuds ordered 1 Dec for the live sale
-   - **Vikram Rao** (CUST-09003): 7 returns in 90 days, always a specialist review (fraud routing)
+   - **Vikram Rao** (CUST-09003): 11 returns in 90 days, high fraud band, always a specialist review
    - **Neha Iyer** (CUST-09004): refusals (opened night cream, dinner set past its window)
 
 ## What the page does
@@ -60,7 +60,7 @@ Headless Chromium against the live API and mock (2 Dec 2026):
 - At phone width there is no horizontal scroll.
 
 Second run (same day, after the demo customers, evidence upload, refresh, reset and follow-up answers):
-- The picker lists 5 customers. Vikram (7 returns in 90 days) goes to a specialist. When the supervisor
+- The picker lists 5 customers. Vikram (11 returns in 90 days) goes to a specialist. When the supervisor
   requested evidence, the open chat updated by itself and took the photo.
 - Kabir's shoes were auto-refunded. "When will I get the refund?" got the facts plus a grounded answer:
   the policy states no timing, quoted with its citation, and a person is suggested.

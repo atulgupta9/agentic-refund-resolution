@@ -1,11 +1,11 @@
 {
   "_comment": "Demo overlay for the CartNova Returns Assistant prototype. The order IDs below replace synthetic CSV rows with the same IDs (those rows belong to other customers). None of these IDs appears in returns.csv, so the eval ground truth is unaffected. test_mock_api.py checks this.",
-  "_comment_demo_customers": "Demo customers, one per journey (C1 sign-in picker): CUST-09001 happy path (auto refund), CUST-09002 refund above INR 5,000 (supervisor approval) and earbuds ordered 1 Dec for the live electronics-sale curveball (ELEC-30D, 1-7 Dec), CUST-09003 repeat returner, 7 returns in 90 days (always a specialist review), CUST-09004 refusals (opened Beauty, Home window closed). New ids, not in orders.csv or returns.csv.",
+  "_comment_demo_customers": "Demo customers, one per journey (C1 sign-in picker): CUST-09001 happy path (auto refund), CUST-09002 refund above INR 5,000 (supervisor approval) and earbuds ordered 1 Dec for the live electronics-sale curveball (ELEC-30D, 1-7 Dec), CUST-09003 repeat returner, 11 returns in 90 days (high fraud band and the 5+ returns rule: always a specialist review), CUST-09004 refusals (opened Beauty, Home window closed). New ids, not in orders.csv or returns.csv.",
   "customers": [
     {"customer_id": "CUST-01284", "name": "Riya Sharma"},
     {"customer_id": "CUST-09001", "name": "Kabir Singh", "zone": "South", "city_tier": "Tier1", "segment": "regular", "member_since": "2024-03-10", "returns_last_90d": "0", "orders_last_12m": "6", "returns_total": "1"},
     {"customer_id": "CUST-09002", "name": "Arjun Mehta", "zone": "West", "city_tier": "Tier1", "segment": "loyal", "member_since": "2024-03-10", "returns_last_90d": "0", "orders_last_12m": "6", "returns_total": "0"},
-    {"customer_id": "CUST-09003", "name": "Vikram Rao", "zone": "North", "city_tier": "Tier1", "segment": "new", "member_since": "2026-05-02", "returns_last_90d": "7", "orders_last_12m": "14", "returns_total": "19"},
+    {"customer_id": "CUST-09003", "name": "Vikram Rao", "zone": "North", "city_tier": "Tier1", "segment": "new", "member_since": "2026-05-02", "returns_last_90d": "11", "orders_last_12m": "14", "returns_total": "23"},
     {"customer_id": "CUST-09004", "name": "Neha Iyer", "zone": "South", "city_tier": "Tier2", "segment": "regular", "member_since": "2024-03-10", "returns_last_90d": "0", "orders_last_12m": "6", "returns_total": "2"}
   ],
   "orders": [

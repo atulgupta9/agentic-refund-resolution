@@ -126,3 +126,21 @@ def wired_my(client, env, tmp_path, monkeypatch):
     assert me.post("/session", json={"customer_id": "CUST-01284"}).status_code == 201
     yield me, client
     app.state.session_secret = prev
+
+
+def test_demo_state_shows_the_timeout_disarms_after_one_use_and_the_case_says_it_retried(client, env, cheap_order):
+    from app.features.c3_status.router import RETRY_NOTE, customer_view
+    client.post("/demo/inject-payment-timeout", json={"armed": True})
+    assert client.get("/demo/state").json() == {"payments_timeout_armed": True}
+    env.add(make_case(cheap_order))
+    case = env.runner.start("RET-9001", "refund")
+    assert client.get("/demo/state").json() == {"payments_timeout_armed": False}   # used once, then off
+    view = customer_view(case)
+    assert view["status"] == "approved" and view["notes"] == [RETRY_NOTE]
+    assert "504" not in RETRY_NOTE and "timeout" not in RETRY_NOTE.lower()           # customer wording
+
+
+def test_no_retry_no_note(env, cheap_order):
+    from app.features.c3_status.router import customer_view
+    env.add(make_case(cheap_order))
+    assert customer_view(env.runner.start("RET-9001", "refund"))["notes"] == []
